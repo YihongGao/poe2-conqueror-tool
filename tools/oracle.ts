@@ -122,9 +122,14 @@ function compare(sk: SkPlan, ours: CounterPlan, nameOf: Map<string, string>): Pa
   const skItems = (xs: SkItem[]) => xs.map((x) => x.troop.en.n);
   const ourItems = (xs: { troopId: string }[]) => xs.map((x) => n(x.troopId));
   const listField = (f: Field, a: string[], b: string[], skScores: number[], ourScores: number[]) => {
-    if (same(a, b)) return;
+    const close = skScores.length === ourScores.length && skScores.every((x, i) => Math.abs(x - ourScores[i]!) < EPS);
+    if (same(a, b) && close) return;
+    if (same(a, b)) {
+      out[f] = { sk: skScores, ours: ourScores, tie: false };
+      return;
+    }
     // A tie: the score sequences agree, so only the order among equal scores moved.
-    const tie = skScores.length === ourScores.length && skScores.every((s, i) => Math.abs(s - ourScores[i]!) < EPS);
+    const tie = close;
     out[f] = { sk: a, ours: b, tie };
   };
   const rows = (name: 'front' | 'back') => {
