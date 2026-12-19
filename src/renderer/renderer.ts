@@ -8,7 +8,7 @@ import { t, type StringKey } from '../shared/strings';
 import { h } from './dom';
 import { clampCount, renderPicker } from './picker';
 import { renderAbout, renderSettings } from './settingsView';
-import { updatePrompt } from '../shared/update';
+import { updateLine, updatePrompt } from '../shared/update';
 import { renderBody, renderRoster, rosterGuide } from './view';
 import { ownedMap, planOptions, type SavedRoster } from '../shared/roster';
 
@@ -42,6 +42,10 @@ let appInfo: AppInfo | null = null;
 let showUpdate: ((s: UpdateStatus) => void) | null = null;
 /** The version whose update bar the player put off with 稍後; it comes back after a restart or for a newer version. */
 let putOff: string | null = null;
+/** What a check started from the header's version found; shown in place of the header hint for a while. */
+let updateNote: string | null = null;
+let updateNoteTimer: ReturnType<typeof setTimeout> | undefined;
+const UPDATE_NOTE_MS = 4000;
 
 type Sheet = 'plan' | 'roster';
 /** The tab on show; the toggle key brings back the one the player left. */
@@ -129,6 +133,30 @@ function updateBar(): HTMLElement | null {
   );
 }
 
+function headerHint(): string {
+  return updateNote ?? (timingText || t(lang, 'header.hint', { toggle: settings.toggleHotkey || 'Esc' }));
+}
+
+function setUpdateNote(note: string | null): void {
+  updateNote = note;
+  const hint = root.querySelector('main.panel:not(.settings-panel) > header .hint');
+  if (hint) hint.textContent = headerHint();
+}
+
+/** The header's version, clicked: checks now and says what it found; a newer version also brings back the update bar. */
+async function checkFromHeader(): Promise<void> {
+  if (!appInfo) return;
+  clearTimeout(updateNoteTimer);
+  putOff = null;
+  setUpdateNote(t(lang, 'update.checking'));
+  const s = await api.checkUpdate();
+  appInfo = { ...appInfo, update: s };
+  const line = updateLine(s, appInfo.edition);
+  setUpdateNote(line.key ? t(lang, line.key, { version: line.version ?? '', percent: line.percent ?? 0 }) : null);
+  refreshUpdateBar();
+  updateNoteTimer = setTimeout(() => setUpdateNote(null), UPDATE_NOTE_MS);
+}
+
 /** Redraws the update bar of the panel on show, as the download moves on. */
 function refreshUpdateBar(): void {
   const header = root.querySelector('main.panel:not(.settings-panel) > header');
@@ -142,8 +170,8 @@ function frame(...children: (Node | null)[]): HTMLElement {
   const analyzeBtn = h('button', { class: 'btn primary analyze-btn', title: t(lang, 'analyze.title', { hotkey: settings.hotkey }), onclick: () => api.analyze() }, t(lang, 'analyze.button'));
   const settingsBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.settings'), onclick: () => showSettings(null) }, '⚙');
   const closeBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.close'), onclick: () => api.hide() }, '×');
-  const hint = timingText || t(lang, 'header.hint', { toggle: settings.toggleHotkey || 'Esc' });
-  const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), h('span', { class: 'hint' }, hint), analyzeBtn, settingsBtn, closeBtn);
+  const versionBtn = appInfo && h('button', { class: 'hdr-version', title: t(lang, 'update.check'), onclick: () => void checkFromHeader() }, `v${appInfo.version}`);
+  const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), h('span', { class: 'hint' }, headerHint()), versionBtn, analyzeBtn, settingsBtn, closeBtn);
   const panel = interactive(h('main', { class: 'panel' }, header, updateBar(), ...children));
   draggable(panel, header, 'panelPos', () => place(panel));
   return panel;
