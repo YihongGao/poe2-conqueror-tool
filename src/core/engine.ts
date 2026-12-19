@@ -1,11 +1,269 @@
 // The counter engine: scores every candidate troop against the enemy army and lays out a 2×4
 // formation. Pure TypeScript, no I/O.
-import type { CounterPlan, EnemyArmy, PlanOptions, Troop } from './types';
+//
+// The scoring is a table of rules (data), not an if-chain: each rule says when it applies to a
+// candidate, how much of the enemy army it speaks to (its weight), the weight it must exceed, and
+// how many points that weight is worth. Adding or tuning a rule is one row.
+import { COUNTER_TAGS } from './types';
+import type { Buff, CounterPlan, EnemyArmy, PlanOptions, ScoreNote, ScoredTroop, Tag, Trait, Troop } from './types';
+
+/** Everything the rules read about the enemy army. Shares are fractions of the weighted army, 0..1. */
+interface ArmyStats {
+  totalWeight: number;
+  totalPower: number;
+  activeCount: number;
+  tagWeight: Map<string, number>;
+  traitWeight: Map<string, number>;
+  /** Weight of enemy troops that beat a given key (see beats()). */
+  counterWeight: Map<string, number>;
+  backShare: number;
+}
+
+interface Active {
+  row: 'front' | 'back';
+  col: number;
+  troop: Troop;
+  count: number;
+}
+
+/** The enemy troop of one column; when set, its own tags and traits count in full. */
+type Focus = Troop | null;
+
+/** What a troop beats: its 100%-more-damage tags plus the defensive traits that blunt an enemy kind. */
+function beats(t: Troop): string[] {
+  const out: string[] = [...t.counters];
+  const defensive: [Trait, string][] = [
+    ['anti_ranged', 'ranged'],
+    ['anti_block', 'block'],
+    ['phys_res', 'physical'],
+    ['immune_unholy', 'unholy'],
+    ['immune_daze', 'daze'],
+    ['resist_lightning', 'lightning'],
+  ];
+  for (const [trait, key] of defensive) if (t.traits.includes(trait)) out.push(key);
+  return out;
+}
+
+/** Seen from a column, an enemy kind that column's troop does not have counts at this fraction of its army share. */
+const FOCUS_DISCOUNT = 0.45;
+
+interface Measure {
+  /** Army share of enemy troops that beat `key`. */
+  beatenShare: (key: string) => number;
+  tagShare: (key: string) => number;
+  traitShare: (key: string) => number;
+  stats: ArmyStats;
+}
+
+function measure(stats: ArmyStats, focus: Focus): Measure {
+  const share = (m: Map<string, number>, k: string) => (stats.totalWeight > 0 ? (m.get(k) ?? 0) / stats.totalWeight : 0);
+  return {
+    stats,
+    beatenShare: (k) => share(stats.counterWeight, k),
+    tagShare: (k) => (focus ? (focus.tags.includes(k as Tag) ? 1 : share(stats.tagWeight, k) * FOCUS_DISCOUNT) : share(stats.tagWeight, k)),
+    traitShare: (k) => (focus ? (focus.traits.includes(k as Trait) ? 1 : share(stats.traitWeight, k) * FOCUS_DISCOUNT) : share(stats.traitWeight, k)),
+  };
+}
+
+interface Rule {
+  key: string;
+  applies: (t: Troop) => boolean;
+  /** How much of the enemy army the rule speaks to; the rule fires when this exceeds `above`. */
+  weight: (m: Measure) => number;
+  above: number;
+  /** Score points for a firing weight; negative for a warning. */
+  points: (weight: number) => number;
+}
+
+const has = (trait: Trait) => (t: Troop) => t.traits.includes(trait);
+/** Whole-army trait share, ignoring any focus. */
+const armyTraitShare = (k: string) => (m: Measure) => (m.stats.totalWeight > 0 ? (m.stats.traitWeight.get(k) ?? 0) / m.stats.totalWeight : 0);
+
+/** Reasons, in SK's order. Weights see the focus column when there is one. */
+const REASON_RULES: Rule[] = [
+  ...COUNTER_TAGS.map(
+    (tag): Rule => ({ key: tag, applies: (t) => t.counters.includes(tag), weight: (m) => m.tagShare(tag), above: 0.05, points: (w) => 110 * w }),
+  ),
+  { key: 'unholy', applies: has('immune_unholy'), weight: (m) => m.traitShare('dmg_unholy'), above: 0.05, points: (w) => 95 * w },
+  { key: 'ranged', applies: has('anti_ranged'), weight: (m) => m.tagShare('ranged'), above: 0.08, points: (w) => 80 * w },
+  { key: 'physical', applies: has('phys_res'), weight: (m) => m.traitShare('dmg_phys'), above: 0.15, points: (w) => 62 * w },
+  {
+    key: 'daze',
+    applies: has('immune_daze'),
+    weight: (m) => Math.min(1, m.traitShare('daze_close') + m.traitShare('daze_distant')),
+    above: 0.05,
+    points: (w) => 65 * w,
+  },
+  {
+    key: 'elem_vs_phys',
+    applies: (t) => t.traits.some((x) => x === 'dmg_fire' || x === 'dmg_cold' || x === 'dmg_lightning'),
+    weight: (m) => m.traitShare('phys_res'),
+    above: 0.08,
+    points: (w) => 75 * w,
+  },
+  { key: 'snipe_back', applies: has('snipe_back'), weight: (m) => m.stats.backShare, above: 0.2, points: (w) => 42 * w },
+  { key: 'double_hit', applies: has('double_hit'), weight: () => 0.2, above: 0, points: () => 10 },
+];
+
+/** Warnings: what the enemy army is built to beat in this candidate. Always the whole army, never the focus. */
+const WARNING_RULES: Rule[] = [
+  { key: 'ranged', applies: (t) => t.tags.includes('ranged'), weight: armyTraitShare('anti_ranged'), above: 0.15, points: (w) => -55 * w },
+  { key: 'unholy', applies: has('dmg_unholy'), weight: armyTraitShare('immune_unholy'), above: 0.1, points: (w) => -90 * w },
+  { key: 'physical', applies: has('dmg_phys'), weight: armyTraitShare('phys_res'), above: 0.2, points: (w) => -45 * w },
+];
+
+const byWeightDesc = (a: ScoreNote, b: ScoreNote) => b.weight - a.weight;
+
+function evaluate(t: Troop, stats: ArmyStats, focus: Focus = null): ScoredTroop {
+  const m = measure(stats, focus);
+  let score = 0;
+  const reasons: ScoreNote[] = [];
+  const warnings: ScoreNote[] = [];
+  const fire = (rule: Rule, w: number, into: ScoreNote[]) => {
+    score += rule.points(w);
+    into.push({ key: rule.key, weight: w });
+  };
+
+  for (const rule of REASON_RULES) {
+    if (!rule.applies(t)) continue;
+    const w = rule.weight(m);
+    if (w > rule.above) fire(rule, w, reasons);
+  }
+  // One warning per tag of the candidate that the enemy army beats, then the fixed ones.
+  for (const tag of t.tags) {
+    const w = m.beatenShare(tag);
+    if (w > 0.05) {
+      score -= 105 * w;
+      warnings.push({ key: tag, weight: w });
+    }
+  }
+  for (const rule of WARNING_RULES) {
+    if (!rule.applies(t)) continue;
+    const w = rule.weight(m);
+    if (w > rule.above) fire(rule, w, warnings);
+  }
+  score += Math.min(18, t.power * 0.45);
+  return { troopId: t.id, score, reasons: reasons.sort(byWeightDesc), warnings: warnings.sort(byWeightDesc) };
+}
+
+function armyStats(active: Active[]): ArmyStats {
+  const stats: ArmyStats = {
+    totalWeight: 0,
+    totalPower: 0,
+    activeCount: active.length,
+    tagWeight: new Map(),
+    traitWeight: new Map(),
+    counterWeight: new Map(),
+    backShare: 0,
+  };
+  let back = 0;
+  const add = (m: Map<string, number>, k: string, w: number) => m.set(k, (m.get(k) ?? 0) + w);
+  for (const a of active) {
+    const w = a.count * Math.max(1, a.troop.power);
+    stats.totalWeight += w;
+    stats.totalPower += w;
+    if (a.row === 'back') back += w;
+    for (const k of a.troop.tags) add(stats.tagWeight, k, w);
+    for (const k of a.troop.traits) add(stats.traitWeight, k, w);
+    for (const k of beats(a.troop)) add(stats.counterWeight, k, w);
+  }
+  stats.backShare = stats.totalWeight > 0 ? back / stats.totalWeight : 0;
+  return stats;
+}
+
+/** Highest score first; equal scores keep table order (Array.sort is stable). */
+const byScoreDesc = (a: ScoredTroop, b: ScoredTroop) => b.score - a.score;
+
+const BACK_BUFFS: Buff[] = ['front_invigorate', 'front_intangible', 'aligned_inspire', 'aligned_siphon'];
+const SUPPORT_BUFFS: Buff[] = ['front_invigorate', 'front_intangible', 'aligned_inspire'];
+
+/** The first candidate with the best adjusted score; later equal scores lose, so ties follow table order. */
+function pickBest(candidates: Troop[], adjusted: (t: Troop) => number): Troop | null {
+  let best: Troop | null = null;
+  let bestScore = -Infinity;
+  for (const t of candidates) {
+    const s = adjusted(t);
+    if (best === null || s > bestScore) {
+      best = t;
+      bestScore = s;
+    }
+  }
+  return best;
+}
 
 /** Returns null when the army has no troops. */
 export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: PlanOptions): CounterPlan | null {
-  void army;
-  void troops;
-  void options;
-  throw new Error('computeCounterPlan: not implemented yet');
+  const byId = new Map(troops.map((t) => [t.id, t]));
+  const active: Active[] = [];
+  army.forEach((slot, i) => {
+    const troop = slot ? byId.get(slot.troopId) : undefined;
+    if (slot && troop) active.push({ row: i < 4 ? 'back' : 'front', col: i % 4, troop, count: Math.max(1, Number(slot.count) || 1) });
+  });
+  if (active.length === 0) return null;
+
+  const stats = armyStats(active);
+  const pool = troops.filter(
+    (t) => !(options.excludeNeutral && t.faction === 'none') && (options.myFaction === 'all' || t.faction === options.myFaction || t.faction === 'none'),
+  );
+
+  const evaluated = pool.map((t) => ({ t, ev: evaluate(t, stats) }));
+  const top = evaluated.filter((x) => x.ev.reasons.length > 0 && x.ev.warnings.length === 0).map((x) => x.ev).sort(byScoreDesc).slice(0, 10);
+  const recommended = top.length >= 4 ? top : evaluated.filter((x) => x.ev.warnings.length === 0).map((x) => x.ev).sort(byScoreDesc).slice(0, 10);
+  const supports = evaluated
+    .filter((x) => x.t.buffs.length > 0 && x.ev.warnings.length === 0)
+    .sort((a, b) => b.t.buffs.length * 15 + b.ev.score - (a.t.buffs.length * 15 + a.ev.score))
+    .map((x) => x.ev)
+    .slice(0, 6);
+  const avoid = evaluated
+    .filter((x) => x.ev.warnings.length > 0)
+    .map((x) => x.ev)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 10);
+
+  // Formation: each column takes the best melee troop in front and the best ranged/support troop behind.
+  const frontPool = pool.filter((t) => t.tags.includes('melee'));
+  const backPool = pool.filter((t) => t.tags.includes('ranged') || t.buffs.some((b) => BACK_BUFFS.includes(b)));
+  const usedFront = new Map<string, number>();
+  const usedBack = new Map<string, number>();
+  const front: CounterPlan['front'] = [];
+  const back: CounterPlan['back'] = [];
+  for (let col = 0; col < 4; col++) {
+    const eFront = active.find((a) => a.row === 'front' && a.col === col)?.troop ?? null;
+    const eBack = active.find((a) => a.row === 'back' && a.col === col)?.troop ?? null;
+    const focus = eFront ?? eBack;
+
+    const frontEvals = new Map<string, ScoredTroop>();
+    const bestF = pickBest(frontPool, (t) => {
+      const ev = evaluate(t, stats, focus);
+      frontEvals.set(t.id, ev);
+      return ev.score - 14 * (usedFront.get(t.id) ?? 0);
+    });
+    if (bestF) {
+      usedFront.set(bestF.id, (usedFront.get(bestF.id) ?? 0) + 1);
+      front.push({ troopId: bestF.id, tagKey: frontEvals.get(bestF.id)!.reasons[0]?.key ?? bestF.buffs[0] ?? null });
+    } else front.push(null);
+
+    const wantSupport = col === 1 || col === 2;
+    const backEvals = new Map<string, ScoredTroop>();
+    const bestB = pickBest(backPool, (t) => {
+      const ev = evaluate(t, stats, eBack ?? focus);
+      backEvals.set(t.id, ev);
+      let bonus = 0;
+      if (wantSupport && t.buffs.some((b) => SUPPORT_BUFFS.includes(b))) bonus += 38;
+      if (t.buffs.includes('aligned_siphon') && (eFront || eBack)) bonus += 28;
+      return ev.score + bonus - 16 * (usedBack.get(t.id) ?? 0);
+    });
+    if (bestB) {
+      usedBack.set(bestB.id, (usedBack.get(bestB.id) ?? 0) + 1);
+      const buff = bestB.buffs[0];
+      back.push({ troopId: bestB.id, tagKey: wantSupport && buff ? buff : (backEvals.get(bestB.id)!.reasons[0]?.key ?? buff ?? null) });
+    } else back.push(null);
+  }
+
+  const breakdown = [...stats.tagWeight]
+    .map(([tag, w]) => ({ tag: tag as Tag, pct: Math.round((w / stats.totalWeight) * 100) }))
+    .filter((x) => x.pct > 0)
+    .sort((a, b) => b.pct - a.pct);
+
+  return { totalPower: stats.totalPower, activeCount: stats.activeCount, breakdown, front, back, recommended, supports, avoid };
 }
