@@ -1,7 +1,7 @@
 import { computeCounterPlan } from '../core/engine';
 import { FACTIONS, type CounterPlan, type EnemyArmy, type Faction, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
-import { placePanel, type Size } from '../shared/geometry';
+import { clampPanel, placePanel, type Size } from '../shared/geometry';
 import type { Api, AppInfo, ResultPayload, ShowEvent, UpdateStatus } from '../shared/ipc';
 import { DEFAULT_SETTINGS, type Settings } from '../shared/settings';
 import { t, type StringKey } from '../shared/strings';
@@ -37,24 +37,84 @@ let appInfo: AppInfo | null = null;
 /** Redraws the open settings panel's update line; null when the panel is closed. */
 let showUpdate: ((s: UpdateStatus) => void) | null = null;
 
+type Sheet = 'plan' | 'roster';
+/** The tab on show; the toggle key brings back the one the player left. */
+let sheet: Sheet = 'plan';
+let hasResult = false;
+let dragging = false;
+
+/** Saves a UI choice (panel position, details open) without redrawing. */
+function rememberUi(patch: Partial<Settings>): void {
+  settings = { ...settings, ...patch };
+  void api.saveSettings(settings).then((res) => (settings = res.settings));
+}
+
+/** Drag the panel by its header; double-click puts it back beside the enemy popup. */
+function draggable(panel: HTMLElement, handle: HTMLElement): void {
+  handle.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).closest('button') || e.button !== 0) return;
+    e.preventDefault();
+    dragging = true;
+    const dx = e.clientX - panel.offsetLeft;
+    const dy = e.clientY - panel.offsetTop;
+    const size = { width: panel.offsetWidth, height: panel.offsetHeight };
+    const move = (m: PointerEvent): void => {
+      const p = clampPanel({ x: m.clientX - dx, y: m.clientY - dy }, size, screen);
+      panel.style.left = `${p.x}px`;
+      panel.style.top = `${p.y}px`;
+    };
+    const up = (u: PointerEvent): void => {
+      move(u); // the last moves may have been coalesced away
+      dragging = false;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      rememberUi({ panelPos: { x: panel.offsetLeft, y: panel.offsetTop } });
+      const r = panel.getBoundingClientRect();
+      if (u.clientX < r.left || u.clientX > r.right || u.clientY < r.top || u.clientY > r.bottom) api.setInteractive(false);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  });
+  handle.addEventListener('dblclick', (e) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    rememberUi({ panelPos: null });
+    place(panel);
+  });
+}
+
 /** While the pointer is over a panel the window takes clicks; elsewhere they pass to the game. */
 function interactive(el: HTMLElement): HTMLElement {
   el.addEventListener('mouseenter', () => api.setInteractive(true));
-  el.addEventListener('mouseleave', () => api.setInteractive(false));
+  el.addEventListener('mouseleave', () => !dragging && api.setInteractive(false));
   return el;
 }
 
-function frame(title: string, hint: StringKey, ...children: (Node | null)[]): HTMLElement {
+/**
+ * Where the player left the panel, else beside the enemy popup (top centre before the first one).
+ * A panel that grew (details opened, another tab) moves up to fit on screen; the saved spot is kept.
+ */
+function place(panel: HTMLElement): void {
+  const size = { width: panel.offsetWidth, height: panel.offsetHeight };
+  const pos = settings.panelPos ? clampPanel(settings.panelPos, size, screen) : placePanel(anchor, size, screen);
+  pos.y = Math.max(0, Math.min(pos.y, screen.height - size.height - 8));
+  panel.style.left = `${pos.x}px`;
+  panel.style.top = `${pos.y}px`;
+}
+
+function sheetTabs(): HTMLElement {
+  const tab = (s: Sheet, key: StringKey) =>
+    h('button', { class: `tab${sheet === s ? ' on' : ''}`, 'aria-pressed': String(sheet === s), onclick: () => sheet !== s && ((sheet = s), (pickerSlot = null), render()) }, t(lang, key));
+  return h('nav', { class: 'tabs' }, tab('plan', 'sheet.plan'), tab('roster', 'sheet.roster'));
+}
+
+function frame(...children: (Node | null)[]): HTMLElement {
   const settingsBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.settings'), onclick: () => showSettings(null) }, '⚙');
   const closeBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.close'), onclick: () => api.hide() }, '×');
-  return interactive(
-    h(
-      'main',
-      { class: 'panel' },
-      h('header', {}, h('span', { class: 'title' }, title), h('span', { class: 'hint' }, timingText || t(lang, hint)), settingsBtn, closeBtn),
-      ...children,
-    ),
-  );
+  const hint = timingText || t(lang, 'header.hint', { toggle: settings.toggleHotkey || 'Esc' });
+  const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), h('span', { class: 'hint' }, hint), settingsBtn, closeBtn);
+  const panel = interactive(h('main', { class: 'panel' }, header, ...children));
+  draggable(panel, header);
+  return panel;
 }
 
 /** My faction, the neutral filter and the roster filter, right in the result panel: a forgotten setting is one click away. */
@@ -101,7 +161,20 @@ function setSlot(i: number, v: { troopId: string; count: number } | null): void 
 
 let bodyEl: HTMLElement | null = null;
 const makeBody = (): HTMLElement =>
-  renderBody({ lang, troops: TROOP_BY_ID, army, confidence, plan, owned: roster ? ownedMap(roster) : null, onEditSlot: (i) => ((pickerSlot = i), render()) });
+  renderBody({
+    lang,
+    troops: TROOP_BY_ID,
+    army,
+    confidence,
+    plan,
+    owned: roster ? ownedMap(roster) : null,
+    onEditSlot: (i) => ((pickerSlot = i), render()),
+    detailsOpen: settings.detailsOpen,
+    onToggleDetails: () => {
+      rememberUi({ detailsOpen: !settings.detailsOpen });
+      render();
+    },
+  });
 
 /** Redraw the boards and lists only, so an open picker keeps its focus while a count changes. */
 function refreshBody(): void {
@@ -110,10 +183,21 @@ function refreshBody(): void {
   bodyEl = next;
 }
 
+const emptySheet = (key: StringKey): HTMLElement => h('div', { class: 'body' }, h('div', { class: 'muted pad' }, t(lang, key, { hotkey: settings.hotkey })));
+
 function render(): void {
-  bodyEl = makeBody();
-  const panel = frame(t(lang, 'header.title'), 'header.hint', optionBar(), bodyEl);
-  if (pickerSlot !== null) {
+  let panel: HTMLElement;
+  if (sheet === 'roster') {
+    bodyEl = null;
+    panel = frame(roster ? renderRoster(lang, TROOP_BY_ID, roster) : emptySheet('roster.none'));
+  } else if (!hasResult) {
+    bodyEl = null;
+    panel = frame(optionBar(), emptySheet('plan.none'));
+  } else {
+    bodyEl = makeBody();
+    panel = frame(optionBar(), bodyEl);
+  }
+  if (sheet === 'plan' && hasResult && pickerSlot !== null) {
     const i = pickerSlot;
     panel.append(
       renderPicker({
@@ -142,27 +226,13 @@ function render(): void {
     );
   }
   root.replaceChildren(panel);
-  const pos = placePanel(anchor, { width: panel.offsetWidth, height: panel.offsetHeight }, screen);
-  panel.style.left = `${pos.x}px`;
-  panel.style.top = `${pos.y}px`;
+  place(panel);
 }
 
 function showMessage(key: StringKey, detail?: string): void {
   const toast = h('div', { class: 'toast' }, t(lang, key), detail && h('div', { class: 'muted small' }, detail));
   root.replaceChildren(toast);
   api.setInteractive(false);
-}
-
-function showRoster(r: SavedRoster): void {
-  roster = r;
-  pickerSlot = null;
-  timingText = '';
-  const panel = frame(t(lang, 'roster.title'), 'header.hintClose', renderRoster(lang, TROOP_BY_ID, r));
-  panel.classList.add('roster-panel');
-  root.replaceChildren(panel);
-  const pos = placePanel(null, { width: panel.offsetWidth, height: panel.offsetHeight }, screen);
-  panel.style.left = `${pos.x}px`;
-  panel.style.top = `${pos.y}px`;
 }
 
 function showSettings(error: string | null): void {
@@ -204,8 +274,16 @@ api.onShow(async (ev: ShowEvent) => {
   showUpdate = null;
   if (ev.kind === 'message') showMessage(ev.key, ev.detail);
   else if (ev.kind === 'settings') showSettings(null);
-  else if (ev.kind === 'roster') showRoster(ev.roster);
-  else {
+  else if (ev.kind === 'roster') {
+    roster = ev.roster;
+    sheet = 'roster';
+    pickerSlot = null;
+    timingText = '';
+    render();
+  } else if (ev.kind === 'reshow') {
+    if (!hasResult && roster) sheet = 'roster';
+    render();
+  } else {
     const r = ev.result;
     army = r.army;
     confidence = r.confidence;
@@ -213,13 +291,14 @@ api.onShow(async (ev: ShowEvent) => {
     options = r.options;
     roster = r.roster;
     anchor = r.panel;
+    hasResult = true;
+    sheet = 'plan';
     pickerSlot = null;
     timingText = r.timings ? t(lang, 'timing.total', { ms: Math.round(r.timings.totalMs) }) : '';
     render();
   }
   await Promise.all(Array.from(document.images).map((i) => i.decode().catch(() => undefined)));
-  if (ev.kind === 'result') render(); // re-place now the images have their final size
-  else if (ev.kind === 'roster') showRoster(ev.roster);
+  if (ev.kind === 'result' || ev.kind === 'roster' || ev.kind === 'reshow') render(); // re-place now the images have their final size
   api.rendered();
 });
 

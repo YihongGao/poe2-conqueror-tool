@@ -18,15 +18,27 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
   const lang = o.settings.language;
   const draft: Settings = { ...o.settings };
 
-  const hotkey = h('input', { class: 'hotkey', type: 'text', readonly: true, value: draft.hotkey });
-  hotkey.addEventListener('keydown', (e) => {
-    e.preventDefault();
-    const accel = acceleratorFromKey(e);
-    if (accel) {
-      draft.hotkey = accel;
-      hotkey.value = accel;
-    }
-  });
+  // Click a field, then press the new keys. The toggle key may be cleared with Delete or Backspace.
+  const keyField = (field: 'hotkey' | 'toggleHotkey', clearable: boolean) => {
+    const input = h('input', { class: 'hotkey', type: 'text', readonly: true, value: draft[field] || t(lang, 'settings.noKey') });
+    input.addEventListener('keydown', (e) => {
+      e.preventDefault();
+      const bare = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey;
+      if (clearable && bare && (e.code === 'Delete' || e.code === 'Backspace')) {
+        draft[field] = '';
+        input.value = t(lang, 'settings.noKey');
+        return;
+      }
+      const accel = acceleratorFromKey(e);
+      if (accel) {
+        draft[field] = accel;
+        input.value = accel;
+      }
+    });
+    return input;
+  };
+  const hotkey = keyField('hotkey', false);
+  const toggleHotkey = keyField('toggleHotkey', true);
 
   const faction = h('select', { class: 'select' });
   for (const f of ['all', ...FACTIONS.filter((x) => x !== 'none')] as (Faction | 'all')[]) {
@@ -54,6 +66,7 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
     { class: 'settings' },
     h('div', { class: 'section-title gold' }, t(lang, 'settings.title')),
     h('label', { class: 'field' }, t(lang, 'settings.hotkey'), hotkey),
+    h('label', { class: 'field' }, t(lang, 'settings.toggleHotkey'), toggleHotkey),
     h('div', { class: 'muted small' }, t(lang, 'settings.hotkeyHint')),
     h('label', { class: 'field' }, t(lang, 'settings.faction'), faction),
     h('label', { class: 'field check' }, neutral, t(lang, 'settings.excludeNeutral')),

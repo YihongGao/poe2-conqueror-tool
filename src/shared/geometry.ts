@@ -33,6 +33,15 @@ export function frameRectToDip(r: Rect, frame: Size, dip: Size): Rect {
   return { x: r.x * sx, y: r.y * sy, width: r.width * sx, height: r.height * sy };
 }
 
+/** Keeps a dragged panel's top-left on screen, with at least `keep` pixels of it visible, so it can be dragged back. */
+export function clampPanel(pos: { x: number; y: number }, size: Size, screen: Size, keep = 80): { x: number; y: number } {
+  return {
+    x: Math.max(keep - size.width, Math.min(pos.x, screen.width - keep)),
+    // The header must stay reachable: never above the screen, never below its bottom edge.
+    y: Math.max(0, Math.min(pos.y, screen.height - 40)),
+  };
+}
+
 /**
  * Top-left for a result panel of `size` beside the game's popup `anchor`: to its right when it
  * fits, else its left, else pinned to the screen edge. Top-aligned with the popup, kept on screen.

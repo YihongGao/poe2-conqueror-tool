@@ -28,6 +28,9 @@ export interface ViewCtx {
   /** The player's troops from the last roster read, or null before the first one. */
   owned: Readonly<Record<string, number>> | null;
   onEditSlot: (index: number) => void;
+  /** 推薦兵種, 輔助兵種, 避雷 and 敵方組成 are shown; folded by default to keep the panel short. */
+  detailsOpen: boolean;
+  onToggleDetails: () => void;
 }
 
 function portrait(tr: Troop | undefined, cls = ''): HTMLElement {
@@ -62,7 +65,8 @@ function enemyBoard(c: ViewCtx): HTMLElement {
 
 function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
   const board = h('div', { class: 'board formation' });
-  const rows: [string, (FormationSlot | null)[]][] = [[t(c.lang, 'row.back'), plan.back], [t(c.lang, 'row.front'), plan.front]];
+  // As the game's own army panel lays it out: front row I on top, back row II below. The enemy popup is the mirror image.
+  const rows: [string, (FormationSlot | null)[]][] = [[t(c.lang, 'row.front'), plan.front], [t(c.lang, 'row.back'), plan.back]];
   for (const [label, slots] of rows) {
     board.append(h('div', { class: 'row-label' }, label));
     const row = h('div', { class: 'row' });
@@ -149,15 +153,18 @@ export function renderBody(c: ViewCtx): HTMLElement {
   const boards = h(
     'div',
     { class: 'boards' },
-    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy')), enemyBoard(c)),
     h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation')), plan ? formationBoard(c, plan) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
+    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy'), h('span', { class: 'section-hint' }, t(c.lang, 'section.enemyHint'))), enemyBoard(c)),
   );
   const body = h('div', { class: 'body' }, boards);
   if (plan) {
-    body.append(
-      h('div', { class: 'lists' }, troopList(c, t(c.lang, 'section.recommended'), plan.recommended, 'good'), troopList(c, t(c.lang, 'section.supports'), plan.supports, 'support'), troopList(c, t(c.lang, 'section.avoid'), plan.avoid, 'bad')),
-      breakdown(c, plan),
-    );
+    body.append(h('button', { class: 'details-toggle', 'aria-expanded': String(c.detailsOpen), onclick: c.onToggleDetails }, t(c.lang, c.detailsOpen ? 'details.hide' : 'details.show')));
+    if (c.detailsOpen) {
+      body.append(
+        h('div', { class: 'lists' }, troopList(c, t(c.lang, 'section.recommended'), plan.recommended, 'good'), troopList(c, t(c.lang, 'section.supports'), plan.supports, 'support'), troopList(c, t(c.lang, 'section.avoid'), plan.avoid, 'bad')),
+        breakdown(c, plan),
+      );
+    }
   }
   return body;
 }

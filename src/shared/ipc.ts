@@ -30,7 +30,9 @@ export type ShowEvent =
   | { kind: 'result'; result: ResultPayload }
   | { kind: 'message'; key: StringKey; detail?: string }
   | { kind: 'roster'; roster: SavedRoster }
-  | { kind: 'settings' };
+  | { kind: 'settings' }
+  /** Show the panel as it was left (the toggle key). */
+  | { kind: 'reshow' };
 
 /** How this copy was shipped: the NSIS installer, the portable zip, or an unpackaged dev run. */
 export type Edition = 'installed' | 'portable' | 'dev';

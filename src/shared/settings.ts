@@ -1,8 +1,16 @@
 // User settings: the shape, the defaults and a validator for whatever is on disk.
 import { FACTIONS, type Faction, type Lang } from '../core/types';
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface Settings {
+  /** Reads the screen: plans against an enemy panel or saves the roster. */
   hotkey: string;
+  /** Shows or hides the panel as it was left, without reading the screen. */
+  toggleHotkey: string;
   myFaction: Faction | 'all';
   excludeNeutral: boolean;
   /** Plan with only the troops of the last roster read (when there is one). */
@@ -10,9 +18,23 @@ export interface Settings {
   /** One troop may fill several formation slots, as the game allows by splitting a stack. */
   splitStacks: boolean;
   language: Lang;
+  /** Where the player dragged the panel, in window DIP; null keeps it beside the enemy popup. */
+  panelPos: Point | null;
+  /** 推薦兵種, 輔助兵種, 避雷 and 敵方組成 are shown. */
+  detailsOpen: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { hotkey: 'Control+Shift+Q', myFaction: 'all', excludeNeutral: false, useRoster: true, splitStacks: true, language: 'tw' };
+export const DEFAULT_SETTINGS: Settings = {
+  hotkey: 'Control+Shift+Q',
+  toggleHotkey: 'F2',
+  myFaction: 'all',
+  excludeNeutral: false,
+  useRoster: true,
+  splitStacks: true,
+  language: 'tw',
+  panelPos: null,
+  detailsOpen: false,
+};
 
 /** Languages the UI is translated into so far. */
 export const ENABLED_LANGS: Lang[] = ['tw'];
@@ -20,16 +42,16 @@ export const ENABLED_LANGS: Lang[] = ['tw'];
 const MODIFIERS = new Set(['Control', 'Ctrl', 'Alt', 'Shift', 'Super', 'Meta', 'Command', 'CommandOrControl', 'CmdOrCtrl']);
 const MAIN_KEY = /^([A-Z0-9]|F([1-9]|1\d|2[0-4])|Space|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Up|Down|Left|Right|Enter|Plus|Minus|\[|\]|;|'|,|\.|\/|\\|`|=)$/;
 
-/** An Electron accelerator with at least one of Ctrl/Alt/Shift and exactly one non-modifier key. */
+/** An Electron accelerator: exactly one non-modifier key, with at least one of Ctrl/Alt/Shift unless it is a function key. */
 export function isValidHotkey(s: unknown): s is string {
   if (typeof s !== 'string') return false;
   const parts = s.split('+');
   if (parts.some((p) => p === '')) return false;
   const mods = parts.slice(0, -1);
   const key = parts[parts.length - 1];
-  if (mods.length === 0 || !mods.every((m) => MODIFIERS.has(m))) return false;
-  if (!mods.some((m) => ['Control', 'Ctrl', 'Alt', 'Shift', 'CommandOrControl', 'CmdOrCtrl'].includes(m))) return false;
-  return MAIN_KEY.test(key);
+  if (!MAIN_KEY.test(key) || !mods.every((m) => MODIFIERS.has(m))) return false;
+  if (mods.length === 0) return /^F\d+$/.test(key);
+  return mods.some((m) => ['Control', 'Ctrl', 'Alt', 'Shift', 'CommandOrControl', 'CmdOrCtrl'].includes(m));
 }
 
 /** Never throws: a field that is missing or wrong falls back to its default, the rest are kept. */
@@ -38,14 +60,21 @@ export function parseSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   const faction = o.myFaction === 'all' || (FACTIONS as readonly unknown[]).includes(o.myFaction) ? (o.myFaction as Settings['myFaction']) : d.myFaction;
   const lang = ENABLED_LANGS.includes(o.language as Lang) ? (o.language as Lang) : d.language;
+  const hotkey = isValidHotkey(o.hotkey) ? o.hotkey : d.hotkey;
+  const toggle = isValidHotkey(o.toggleHotkey) && o.toggleHotkey !== hotkey ? o.toggleHotkey : d.toggleHotkey;
+  const pos = o.panelPos as Partial<Point> | null | undefined;
   return {
-    hotkey: isValidHotkey(o.hotkey) ? o.hotkey : d.hotkey,
+    hotkey,
+    // Two actions on one key would fight; a clash falls back to the default (or to none when that clashes too).
+    toggleHotkey: toggle === hotkey ? '' : toggle,
     // A neutral-only faction filter makes no sense; 'none' is not a player faction.
     myFaction: faction === 'none' ? d.myFaction : faction,
     excludeNeutral: typeof o.excludeNeutral === 'boolean' ? o.excludeNeutral : d.excludeNeutral,
     useRoster: typeof o.useRoster === 'boolean' ? o.useRoster : d.useRoster,
     splitStacks: typeof o.splitStacks === 'boolean' ? o.splitStacks : d.splitStacks,
     language: lang,
+    panelPos: pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x!, y: pos.y! } : null,
+    detailsOpen: typeof o.detailsOpen === 'boolean' ? o.detailsOpen : d.detailsOpen,
   };
 }
 

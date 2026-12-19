@@ -2,7 +2,7 @@ import { updateLine } from './update';
 import { describe, expect, it } from 'vitest';
 import { BUFFS, TAGS, FACTIONS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
 import { parseRoster, type SavedRoster } from './roster';
-import { bgraToRgba, frameRectToDip, placePanel } from './geometry';
+import { bgraToRgba, clampPanel, frameRectToDip, placePanel } from './geometry';
 import { acceleratorFromKey, DEFAULT_SETTINGS, isValidHotkey, parseSettings } from './settings';
 import { noteText, STRING_KEYS, t } from './strings';
 import { computeCounterPlan } from '../core/engine';
@@ -16,8 +16,15 @@ describe('settings', () => {
     expect(parseSettings({ hotkey: 'Q', myFaction: 'orc', excludeNeutral: 'yes', language: 'fr' })).toEqual(DEFAULT_SETTINGS);
   });
   it('keeps valid fields and fixes only the bad ones', () => {
-    const s = parseSettings({ hotkey: 'Alt+F5', myFaction: 'karui', excludeNeutral: true, useRoster: false, splitStacks: 'no', language: 'cn' });
-    expect(s).toEqual({ hotkey: 'Alt+F5', myFaction: 'karui', excludeNeutral: true, useRoster: false, splitStacks: true, language: 'tw' });
+    const s = parseSettings({ hotkey: 'Alt+F5', toggleHotkey: 'F9', myFaction: 'karui', excludeNeutral: true, useRoster: false, splitStacks: 'no', language: 'cn', panelPos: { x: 10 }, detailsOpen: true });
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Alt+F5', toggleHotkey: 'F9', myFaction: 'karui', excludeNeutral: true, useRoster: false, detailsOpen: true });
+  });
+  it('keeps a dragged panel position', () => {
+    expect(parseSettings({ panelPos: { x: 120, y: 40 } }).panelPos).toEqual({ x: 120, y: 40 });
+  });
+  it('never puts both actions on one key', () => {
+    expect(parseSettings({ hotkey: 'Control+Shift+Q', toggleHotkey: 'Control+Shift+Q' }).toggleHotkey).toBe('F2');
+    expect(parseSettings({ hotkey: 'F2' }).toggleHotkey).toBe('');
   });
   it('rejects neutral as a player faction', () => {
     expect(parseSettings({ myFaction: 'none' }).myFaction).toBe('all');
@@ -25,6 +32,8 @@ describe('settings', () => {
   it('validates hotkeys', () => {
     expect(isValidHotkey('Control+Shift+Q')).toBe(true);
     expect(isValidHotkey('Q')).toBe(false);
+    expect(isValidHotkey('F2')).toBe(true);
+    expect(isValidHotkey('Shift+F2')).toBe(true);
     expect(isValidHotkey('Control+')).toBe(false);
     expect(isValidHotkey('Super+Q')).toBe(false);
   });
@@ -77,7 +86,7 @@ describe('strings', () => {
   it('has no empty string and fills placeholders', () => {
     for (const k of STRING_KEYS) expect(t('tw', k).length, k).toBeGreaterThan(0);
     expect(t('tw', 'timing.total', { ms: 5 })).toBe('耗時 5 毫秒');
-    expect(t('en', 'header.title')).toBe(t('tw', 'header.title'));
+    expect(t('en', 'sheet.plan')).toBe(t('tw', 'sheet.plan'));
     expect(noteText('tw', 'reason', 'unknown_key')).toBe('unknown_key');
     expect(noteText('tw', 'reason', 'beast', 0.4)).toBe('對野獸 +100% 傷害（敵方野獸佔 40%）');
   });
@@ -144,5 +153,17 @@ describe('update line', () => {
   it('lets the player check again after an answer or a failure, but not during a check or in a dev run', () => {
     for (const state of ['idle', 'latest', 'error'] as const) expect(updateLine({ state }).canCheck).toBe(true);
     for (const state of ['checking', 'unsupported'] as const) expect(updateLine({ state }).canCheck).toBe(false);
+  });
+});
+
+describe('dragged panel', () => {
+  const screen = { width: 1920, height: 1080 };
+  const size = { width: 820, height: 600 };
+  it('stays where the player put it while it is on screen', () => {
+    expect(clampPanel({ x: 300, y: 200 }, size, screen)).toEqual({ x: 300, y: 200 });
+  });
+  it('keeps the header reachable after a drag past an edge or onto a smaller screen', () => {
+    expect(clampPanel({ x: -5000, y: -50 }, size, screen)).toEqual({ x: 80 - 820, y: 0 });
+    expect(clampPanel({ x: 3000, y: 2000 }, size, screen)).toEqual({ x: 1920 - 80, y: 1080 - 40 });
   });
 });

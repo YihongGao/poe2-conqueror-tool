@@ -182,12 +182,29 @@ function runFixture(file: string): void {
   present({ kind: 'result', result }, display);
 }
 
-function registerHotkey(accel: string): boolean {
+/** The toggle key: hides the panel, or brings it back as it was left, without reading the screen. */
+function onToggle(): void {
+  if (visible) return hidePanel();
+  present({ kind: 'reshow' }, currentDisplay());
+}
+
+function register(accel: string, fn: () => void): boolean {
+  if (!accel) return true;
   try {
-    return globalShortcut.register(accel, () => void onHotkey());
+    return globalShortcut.register(accel, fn);
   } catch {
     return false;
   }
+}
+
+/** Moves both hotkeys from `prev` (null at startup) to `next`; on any failure puts `prev` back and returns false. */
+function bindHotkeys(next: Settings, prev: Settings | null): boolean {
+  if (prev) for (const k of [prev.hotkey, prev.toggleHotkey]) if (k) globalShortcut.unregister(k);
+  const ok = register(next.hotkey, () => void onHotkey()) && register(next.toggleHotkey, onToggle);
+  if (ok) return true;
+  for (const k of [next.hotkey, next.toggleHotkey]) if (k) globalShortcut.unregister(k);
+  if (prev) bindHotkeys(prev, null);
+  return false;
 }
 
 function showSettings(): void {
@@ -216,7 +233,7 @@ function buildTray(): void {
     const lang = settings.language;
     tray?.setToolTip(t(lang, 'tray.tooltip', { hotkey: settings.hotkey }));
     const items: Electron.MenuItemConstructorOptions[] = [
-      { label: t(lang, 'tray.show'), click: () => void (visible ? null : onHotkey()) },
+      { label: t(lang, 'tray.show'), click: () => void (visible ? null : onToggle()) },
       { label: t(lang, 'tray.settings'), click: showSettings },
     ];
     if (app.isPackaged) {
@@ -236,7 +253,7 @@ function buildTray(): void {
     tray?.setContextMenu(Menu.buildFromTemplate(items));
   };
   refresh();
-  tray.on('click', () => void (visible ? hidePanel() : onHotkey()));
+  tray.on('click', onToggle);
   refreshTray = refresh;
 }
 
@@ -245,12 +262,12 @@ function onSaveSettings(raw: unknown): SaveResult {
   // parseSettings drops a bad hotkey to the default, which would silently change it: refuse instead.
   const wanted = (raw as Partial<Settings> | null)?.hotkey;
   if (wanted !== undefined && !isValidHotkey(wanted)) return { ok: false, settings, error: 'msg.hotkeyFailed' };
-  if (next.hotkey !== settings.hotkey) {
-    globalShortcut.unregister(settings.hotkey);
-    if (!registerHotkey(next.hotkey)) {
-      registerHotkey(settings.hotkey);
-      return { ok: false, settings, error: 'msg.hotkeyFailed' };
-    }
+  const wantedToggle = (raw as Partial<Settings> | null)?.toggleHotkey;
+  if (wantedToggle !== undefined && wantedToggle !== '' && (!isValidHotkey(wantedToggle) || wantedToggle === next.hotkey)) {
+    return { ok: false, settings, error: 'msg.hotkeyFailed' };
+  }
+  if ((next.hotkey !== settings.hotkey || next.toggleHotkey !== settings.toggleHotkey) && !bindHotkeys(next, settings)) {
+    return { ok: false, settings, error: 'msg.hotkeyFailed' };
   }
   settings = next;
   saveSettings(settingsFile, settings);
@@ -294,7 +311,9 @@ app.whenReady().then(() => {
   });
   ipcMain.on(CHANNEL.rendered, () => DEV_SHOT && void takeShot(DEV_SHOT));
 
-  if (!registerHotkey(settings.hotkey)) log(`cannot register ${settings.hotkey}`);
+  // At startup each key stands alone: one taken by another program must not cost the other.
+  if (!register(settings.hotkey, () => void onHotkey())) log(`cannot register ${settings.hotkey}`);
+  if (!register(settings.toggleHotkey, onToggle)) log(`cannot register ${settings.toggleHotkey}`);
   if (DEV_FIXTURE || DEV_FRAME || DEV_CAPTURE) void onHotkey();
   void updater.check();
 });
