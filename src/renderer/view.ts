@@ -93,18 +93,31 @@ function ownedBadge(lang: Lang, n: number): HTMLElement {
   return n > 0 ? h('span', { class: 'owned' }, t(lang, 'card.owned', { n: n.toLocaleString('en-US') })) : h('span', { class: 'owned none' }, t(lang, 'card.notOwned'));
 }
 
-/** The troops just read from the army roster screen, for the player to check. */
-export function renderRoster(lang: Lang, troops: Map<string, Troop>, roster: SavedRoster): HTMLElement {
+/** The troops read from the army roster screen; those below `minOwned` are dimmed, as the plan leaves them out. */
+export function renderRoster(lang: Lang, troops: Map<string, Troop>, roster: SavedRoster, minOwned: number): HTMLElement {
   const total = roster.troops.reduce((a, x) => a + x.count, 0);
+  const min = minOwned.toLocaleString('en-US');
   const grid = h('div', { class: 'roster-grid' });
   for (const x of roster.troops) {
     const tr = troops.get(x.troopId);
-    grid.append(h('div', { class: 'card mine' }, portrait(tr), h('div', { class: 'name' }, tr ? tr.name[lang] : x.troopId), h('span', { class: 'count' }, `×${x.count.toLocaleString('en-US')}`)));
+    const few = x.count < minOwned;
+    grid.append(
+      h(
+        'div',
+        { class: `card mine${few ? ' few' : ''}` },
+        portrait(tr),
+        h('div', { class: 'name' }, tr ? tr.name[lang] : x.troopId),
+        h('span', { class: 'count' }, `×${x.count.toLocaleString('en-US')}`),
+        few && h('span', { class: 'chip' }, t(lang, 'roster.belowMin', { n: min })),
+      ),
+    );
   }
+  const enough = roster.troops.filter((x) => x.count >= minOwned).length;
+  const summary = t(lang, 'roster.summary', { kinds: roster.troops.length, total: total.toLocaleString('en-US') }) + (minOwned > 1 ? t(lang, 'roster.summaryMin', { kinds: enough, n: min }) : '');
   return h(
     'div',
     { class: 'body' },
-    h('div', { class: 'roster-summary' }, t(lang, 'roster.summary', { kinds: roster.troops.length, total: total.toLocaleString('en-US') })),
+    h('div', { class: 'roster-summary' }, summary),
     h('div', { class: 'muted small' }, t(lang, 'roster.hint')),
     grid,
   );

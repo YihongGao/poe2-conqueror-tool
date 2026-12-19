@@ -9,8 +9,9 @@ export interface SavedRoster {
   troops: { troopId: string; count: number }[];
 }
 
-/** troop id → count, for the planner's `owned` option. */
-export const ownedMap = (r: SavedRoster): Record<string, number> => Object.fromEntries(r.troops.map((x) => [x.troopId, x.count]));
+/** troop id → count, for the planner's `owned` option; troops with fewer than `min` are left out. */
+export const ownedMap = (r: SavedRoster, min = 1): Record<string, number> =>
+  Object.fromEntries(r.troops.filter((x) => x.count >= min).map((x) => [x.troopId, x.count]));
 
 /** Never throws: anything that is not a roster of known troops reads as no roster. */
 export function parseRoster(raw: unknown, knownIds: ReadonlySet<string>): SavedRoster | null {
@@ -26,7 +27,7 @@ export function parseRoster(raw: unknown, knownIds: ReadonlySet<string>): SavedR
 
 /** The planner options a run uses: the settings, plus the roster when it is on and there is one. */
 export function planOptions(s: Settings, roster: SavedRoster | null): PlanOptions {
-  return { myFaction: s.myFaction, excludeNeutral: s.excludeNeutral, owned: s.useRoster && roster ? ownedMap(roster) : null, splitStacks: s.splitStacks };
+  return { myFaction: s.myFaction, excludeNeutral: s.excludeNeutral, owned: s.useRoster && roster ? ownedMap(roster, s.minOwned) : null, splitStacks: s.splitStacks };
 }
 
 /** One entry per troop over all roster cells, the largest count first. */

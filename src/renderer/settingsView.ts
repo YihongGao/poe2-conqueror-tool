@@ -1,5 +1,5 @@
 import { FACTIONS, type Faction, type Lang } from '../core/types';
-import { acceleratorFromKey, ENABLED_LANGS, type Settings } from '../shared/settings';
+import { acceleratorFromKey, ENABLED_LANGS, MAX_MIN_OWNED, type Settings } from '../shared/settings';
 import type { AppInfo, UpdateStatus } from '../shared/ipc';
 import { t } from '../shared/strings';
 import { EDITION_KEY, updateLine } from '../shared/update';
@@ -52,6 +52,13 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
   const useRoster = h('input', { type: 'checkbox', checked: draft.useRoster });
   useRoster.addEventListener('change', () => (draft.useRoster = useRoster.checked));
 
+  const minOwned = h('input', { class: 'select num', type: 'number', min: '1', max: String(MAX_MIN_OWNED), step: '1', value: String(draft.minOwned) });
+  minOwned.addEventListener('change', () => {
+    const n = Math.round(Number(minOwned.value));
+    draft.minOwned = Number.isFinite(n) ? Math.min(MAX_MIN_OWNED, Math.max(1, n)) : 1;
+    minOwned.value = String(draft.minOwned);
+  });
+
   const split = h('input', { type: 'checkbox', checked: draft.splitStacks });
   split.addEventListener('change', () => (draft.splitStacks = split.checked));
 
@@ -71,6 +78,8 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
     h('label', { class: 'field' }, t(lang, 'settings.faction'), faction),
     h('label', { class: 'field check' }, neutral, t(lang, 'settings.excludeNeutral')),
     h('label', { class: 'field check' }, useRoster, t(lang, 'option.useRoster')),
+    h('label', { class: 'field' }, t(lang, 'settings.minOwned'), minOwned),
+    h('div', { class: 'muted small' }, t(lang, 'settings.minOwnedHint')),
     h('label', { class: 'field check' }, split, t(lang, 'settings.splitStacks')),
     h('label', { class: 'field' }, t(lang, 'settings.language'), language),
     o.about,

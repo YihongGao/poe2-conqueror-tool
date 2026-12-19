@@ -129,7 +129,7 @@ function optionBar(): HTMLElement {
     ...factions.map((f) => chip(t(lang, `faction.${f}`), settings.myFaction === f, { myFaction: f })),
     h('span', { class: 'opt-sep' }),
     chip(t(lang, 'settings.excludeNeutral'), settings.excludeNeutral, { excludeNeutral: !settings.excludeNeutral }),
-    roster && chip(t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
+    roster && chip(settings.minOwned > 1 ? t(lang, 'option.useRosterMin', { n: settings.minOwned.toLocaleString('en-US') }) : t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
   );
 }
 
@@ -189,7 +189,7 @@ function render(): void {
   let panel: HTMLElement;
   if (sheet === 'roster') {
     bodyEl = null;
-    panel = frame(roster ? renderRoster(lang, TROOP_BY_ID, roster) : emptySheet('roster.none'));
+    panel = frame(roster ? renderRoster(lang, TROOP_BY_ID, roster, settings.minOwned) : emptySheet('roster.none'));
   } else if (!hasResult) {
     bodyEl = null;
     panel = frame(optionBar(), emptySheet('plan.none'));

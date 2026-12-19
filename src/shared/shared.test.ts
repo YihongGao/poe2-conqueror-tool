@@ -1,7 +1,7 @@
 import { updateLine } from './update';
 import { describe, expect, it } from 'vitest';
 import { BUFFS, TAGS, FACTIONS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
-import { parseRoster, type SavedRoster } from './roster';
+import { parseRoster, planOptions, type SavedRoster } from './roster';
 import { bgraToRgba, clampPanel, frameRectToDip, placePanel } from './geometry';
 import { acceleratorFromKey, DEFAULT_SETTINGS, isValidHotkey, parseSettings } from './settings';
 import { noteText, STRING_KEYS, t } from './strings';
@@ -165,5 +165,23 @@ describe('dragged panel', () => {
   it('keeps the header reachable after a drag past an edge or onto a smaller screen', () => {
     expect(clampPanel({ x: -5000, y: -50 }, size, screen)).toEqual({ x: 80 - 820, y: 0 });
     expect(clampPanel({ x: 3000, y: 2000 }, size, screen)).toEqual({ x: 1920 - 80, y: 1080 - 40 });
+  });
+});
+
+describe('minimum owned count', () => {
+  const roster: SavedRoster = { scannedAt: 't', troops: [{ troopId: 'ancestral_guide', count: 569 }, { troopId: 'gargoyle_demon', count: 1 }, { troopId: 'cultist_archer', count: 99 }] };
+  it('plans only with troops the player has at least that many of', () => {
+    const o = planOptions({ ...DEFAULT_SETTINGS, minOwned: 100 }, roster);
+    expect(o.owned).toEqual({ ancestral_guide: 569 });
+  });
+  it('keeps every owned troop at the default', () => {
+    expect(Object.keys(planOptions(DEFAULT_SETTINGS, roster).owned!)).toHaveLength(3);
+  });
+  it('has no effect with the roster off', () => {
+    expect(planOptions({ ...DEFAULT_SETTINGS, useRoster: false, minOwned: 100 }, roster).owned).toBeNull();
+  });
+  it('reads only a whole number in range from disk', () => {
+    expect(parseSettings({ minOwned: 100 }).minOwned).toBe(100);
+    for (const bad of [0, -5, 2.5, '100', 1e9]) expect(parseSettings({ minOwned: bad }).minOwned).toBe(1);
   });
 });

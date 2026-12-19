@@ -15,6 +15,8 @@ export interface Settings {
   excludeNeutral: boolean;
   /** Plan with only the troops of the last roster read (when there is one). */
   useRoster: boolean;
+  /** With the roster on, a troop the player has fewer of than this is left out of the plan. */
+  minOwned: number;
   /** One troop may fill several formation slots, as the game allows by splitting a stack. */
   splitStacks: boolean;
   language: Lang;
@@ -30,11 +32,15 @@ export const DEFAULT_SETTINGS: Settings = {
   myFaction: 'all',
   excludeNeutral: false,
   useRoster: true,
+  minOwned: 1,
   splitStacks: true,
   language: 'tw',
   panelPos: null,
   detailsOpen: false,
 };
+
+/** The largest 「至少幾隻」 the settings accept; more than any one troop stack the game allows. */
+export const MAX_MIN_OWNED = 100_000;
 
 /** Languages the UI is translated into so far. */
 export const ENABLED_LANGS: Lang[] = ['tw'];
@@ -71,6 +77,7 @@ export function parseSettings(raw: unknown): Settings {
     myFaction: faction === 'none' ? d.myFaction : faction,
     excludeNeutral: typeof o.excludeNeutral === 'boolean' ? o.excludeNeutral : d.excludeNeutral,
     useRoster: typeof o.useRoster === 'boolean' ? o.useRoster : d.useRoster,
+    minOwned: Number.isInteger(o.minOwned) && (o.minOwned as number) >= 1 && (o.minOwned as number) <= MAX_MIN_OWNED ? (o.minOwned as number) : d.minOwned,
     splitStacks: typeof o.splitStacks === 'boolean' ? o.splitStacks : d.splitStacks,
     language: lang,
     panelPos: pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x!, y: pos.y! } : null,
