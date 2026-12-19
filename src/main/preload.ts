@@ -15,5 +15,7 @@ const api: Api = {
   onUpdate: (cb) => ipcRenderer.on(CHANNEL.update, (_e, s: UpdateStatus) => cb(s)),
   analyze: () => ipcRenderer.send(CHANNEL.analyze),
   clearRoster: () => ipcRenderer.invoke(CHANNEL.clearRoster),
+  startFrame: () => ipcRenderer.send(CHANNEL.startFrame),
+  framed: (box) => ipcRenderer.send(CHANNEL.framed, box),
 };
 contextBridge.exposeInMainWorld('api', api);

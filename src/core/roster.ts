@@ -29,9 +29,8 @@ export interface RosterCell {
 }
 
 /** Count label boxes the size of the roster's, as their outer rectangle in frame pixels. */
-export function findLabelBoxes(frame: Rgba): Box[] {
+export function findLabelBoxes(frame: Rgba, s = frame.height / 2160): Box[] {
   const { width: W, height: H, data } = frame;
-  const s = H / 2160;
   const L = new Uint8Array(W * H);
   for (let i = 0, p = 0; i < W * H; i++, p += 4) L[i] = luma(data[p]!, data[p + 1]!, data[p + 2]!);
   const minW = Math.round(LABEL.minW * s), maxW = Math.round(LABEL.maxW * s), h = Math.round(LABEL.h * s);
@@ -89,16 +88,18 @@ export function findLabelBoxes(frame: Rgba): Box[] {
   return boxes;
 }
 
-/** Every troop cell on the roster screen, top to bottom then left to right; empty when this is not that screen. */
-export function recognizeRoster(frame: Rgba, templates: PortraitTemplates): RosterCell[] {
-  return readRoster(frame, templates).map((r) => r.cell);
+/**
+ * Every troop cell on the roster screen, top to bottom then left to right; empty when this is not that screen.
+ * `scale` is the interface's size over its size at 4K, when the frame's height does not give it.
+ */
+export function recognizeRoster(frame: Rgba, templates: PortraitTemplates, scale?: number): RosterCell[] {
+  return readRoster(frame, templates, scale).map((r) => r.cell);
 }
 
 /** The roster's cells with the count reading behind each, for the digit template builder. */
-export function readRoster(frame: Rgba, templates: PortraitTemplates): { cell: RosterCell; text: CountReading }[] {
-  const s = frame.height / 2160;
+export function readRoster(frame: Rgba, templates: PortraitTemplates, s = frame.height / 2160): { cell: RosterCell; text: CountReading }[] {
   const cells: { cell: RosterCell; text: CountReading }[] = [];
-  for (const box of findLabelBoxes(frame)) {
+  for (const box of findLabelBoxes(frame, s)) {
     const x = box.x + box.w / 2 - (CELL_W * s) / 2;
     const y = box.y - LABEL.dy * s;
     if (x < 0 || y < 0) continue;

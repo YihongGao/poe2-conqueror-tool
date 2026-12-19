@@ -8,10 +8,11 @@ import { TROOPS } from '../shared/troops';
 import { CHANNEL, type AppInfo, type ShowEvent, type ResultPayload, type SaveResult, type UpdateStatus } from '../shared/ipc';
 import { isValidHotkey, parseSettings, type Settings } from '../shared/settings';
 import { t } from '../shared/strings';
-import { captureGame, loadPng, toRgba } from './capture';
+import { captureGame, frameDataUrl, loadPng, toRgba } from './capture';
 import { analyze } from './pipeline';
-import { bgraToRgba } from '../shared/geometry';
-import { clearRoster, loadRoster, loadSettings, saveRoster, saveSettings } from './settingsStore';
+import { bgraToRgba, type Rect } from '../shared/geometry';
+import { frameKey, type PanelScales } from '../shared/panelScale';
+import { clearRoster, loadPanelScales, loadRoster, loadSettings, savePanelScales, saveRoster, saveSettings } from './settingsStore';
 import { recognizeRoster } from '../core/roster';
 import { planOptions, type SavedRoster } from '../shared/roster';
 import { createUpdater, edition, type Updater } from './updater';
@@ -42,6 +43,10 @@ let settings: Settings;
 let settingsFile: string;
 let roster: SavedRoster | null = null;
 let rosterFile: string;
+let panelScales: PanelScales = {};
+let panelScaleFile: string;
+/** The last capture that showed neither screen, for a box drawn round its panel. */
+let unread: { frame: Rgba; display: Display; captureMs: number } | null = null;
 let templates: PortraitTemplates | null = null;
 let templateError: string | null = null;
 let visible = false;
@@ -106,7 +111,8 @@ function present(ev: ShowEvent, display: Display): void {
     // Esc closes the panel; it is only taken from the game while the panel is up.
     globalShortcut.register('Escape', hidePanel);
   }
-  if (ev.kind === 'message') {
+  // A message that offers an action stays until it is used or closed.
+  if (ev.kind === 'message' && !ev.action) {
     const id = runId;
     hideTimer = setTimeout(() => id === runId && hidePanel(), HIDE_MESSAGE_MS);
   }
@@ -165,13 +171,20 @@ async function analyzeScreen(): Promise<void> {
     log('captured', { ms: Math.round(captureMs), width: frame.width, height: frame.height, panelShown: overlay?.isVisible() ?? false });
     if (DEV_SAVE_FRAME) saveFrame(frame, DEV_SAVE_FRAME);
     if (id !== runId) return;
+    // The frame's height gives the interface's size on the screens tested; else a size a drawn box measured.
+    const remembered = panelScales[frameKey(frame)];
     const ev = analyze(frame, captureMs, display.size, TROOPS, settings, roster, {
-      recognize: (f) => recognizeArmy(f, templates!),
-      readRoster: (f) => recognizeRoster(f, templates!),
-      plan: computeCounterPlan,
-      now: () => performance.now(),
-      isoNow: () => new Date().toISOString(),
+      ...pipelineDeps(),
+      recognize: (f) => {
+        const rec = recognizeArmy(f, templates!);
+        return rec.panel || remembered === undefined ? rec : recognizeArmy(f, templates!, { scale: remembered });
+      },
+      readRoster: (f) => {
+        const cells = recognizeRoster(f, templates!);
+        return cells.length > 0 || remembered === undefined ? cells : recognizeRoster(f, templates!, remembered);
+      },
     });
+    unread = ev.kind === 'message' ? { frame, display, captureMs } : null;
     if (ev.kind === 'result') log('timings', ev.result.timings);
     if (ev.kind === 'roster') {
       roster = ev.roster;
@@ -183,6 +196,44 @@ async function analyzeScreen(): Promise<void> {
     log('run failed', String(e));
     msg('msg.captureFailed', display);
   }
+}
+
+function pipelineDeps() {
+  return {
+    recognize: (f: Rgba) => recognizeArmy(f, templates!),
+    readRoster: (f: Rgba) => recognizeRoster(f, templates!),
+    plan: computeCounterPlan,
+    now: () => performance.now(),
+    isoNow: () => new Date().toISOString(),
+  };
+}
+
+/** The player draws a box round the enemy grid of the frame that showed neither screen. */
+function onStartFrame(): void {
+  if (!unread || !overlay) return;
+  if (hideTimer) clearTimeout(hideTimer);
+  hideTimer = null;
+  // The captured screen, not the live one: the enemy panel may have closed since.
+  overlay.webContents.send(CHANNEL.show, { kind: 'frame', image: frameDataUrl(unread.frame) } satisfies ShowEvent);
+  overlay.setIgnoreMouseEvents(false);
+  overlay.focus();
+}
+
+/** Reads the panel inside the drawn box and remembers its size for this capture size. */
+function onFramed(box: Rect): void {
+  if (!unread || !templates) return;
+  if (![box.x, box.y, box.width, box.height].every(Number.isFinite) || box.width < 1 || box.height < 1) return;
+  const { frame, display, captureMs } = unread;
+  const sx = frame.width / display.size.width;
+  const sy = frame.height / display.size.height;
+  const area = { x: box.x * sx, y: box.y * sy, w: box.width * sx, h: box.height * sy };
+  const rec = recognizeArmy(frame, templates, { area });
+  log('framed', { area: Object.values(area).map(Math.round), found: rec.panel !== null, scale: rec.scale });
+  if (!rec.panel) return present({ kind: 'message', key: 'msg.frameMiss', action: 'frame' }, display);
+  panelScales = { ...panelScales, [frameKey(frame)]: rec.scale! };
+  savePanelScales(panelScaleFile, panelScales);
+  unread = null;
+  present(analyze(frame, captureMs, display.size, TROOPS, settings, roster, { ...pipelineDeps(), recognize: () => rec }), display);
 }
 
 /** Dev: a hand-made result instead of a capture, so the UI can be driven without the engine. */
@@ -328,6 +379,8 @@ app.whenReady().then(() => {
   settings = loadSettings(settingsFile);
   rosterFile = path.join(app.getPath('userData'), 'roster.json');
   roster = loadRoster(rosterFile, new Set(TROOPS.map((t) => t.id)));
+  panelScaleFile = path.join(app.getPath('userData'), 'panel-scale.json');
+  panelScales = loadPanelScales(panelScaleFile);
   overlay = createOverlay();
   buildTemplatesFromDisk();
   updater = DEV_UPDATE ? fakeUpdater(DEV_UPDATE) : createUpdater(onUpdateStatus, log);
@@ -338,6 +391,8 @@ app.whenReady().then(() => {
   ipcMain.handle(CHANNEL.checkUpdate, () => updater!.check());
   ipcMain.on(CHANNEL.applyUpdate, () => updater?.apply());
   ipcMain.on(CHANNEL.analyze, () => void onAnalyzeButton());
+  ipcMain.on(CHANNEL.startFrame, onStartFrame);
+  ipcMain.on(CHANNEL.framed, (_e, box: Rect) => onFramed(box));
   ipcMain.handle(CHANNEL.clearRoster, () => {
     roster = null;
     clearRoster(rosterFile);

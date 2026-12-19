@@ -38,3 +38,20 @@ describe('recognizeRoster', () => {
     expect(read({ width: info.width, height: info.height, data })).toEqual(truth);
   });
 });
+
+describe('recognizeRoster at a remembered scale', () => {
+  // roster-03 is 1080p (scale 0.5) on a 1300-row canvas, where the height alone says 0.6.
+  const src = () => readPng('fixtures/screenshots/roster-03.png');
+  const padded = () => {
+    const f = src();
+    const data = new Uint8Array(f.width * 1300 * 4);
+    data.set(f.data);
+    return { width: f.width, height: 1300, data };
+  };
+  it('reads every cell once given the scale a drawn box measured', () => {
+    expect(recognizeRoster(padded(), templates, 0.5).map(({ troopId, count }) => ({ troopId, count }))).toEqual(truthOf('fixtures/screenshots/roster-03'));
+  });
+  it('does not read it from the height alone', () => {
+    expect(recognizeRoster(padded(), templates)).not.toHaveLength(28);
+  });
+});

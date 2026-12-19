@@ -31,7 +31,10 @@ export interface ResultPayload {
 
 export type ShowEvent =
   | { kind: 'result'; result: ResultPayload }
-  | { kind: 'message'; key: StringKey; detail?: string }
+  /** `frame` offers to draw a box round the enemy panel, for a screen the recognizer could not size. */
+  | { kind: 'message'; key: StringKey; detail?: string; action?: 'frame' }
+  /** The player draws a box round the enemy grid on `image`, the frame just captured, as a data URL. */
+  | { kind: 'frame'; image: string }
   | { kind: 'roster'; roster: SavedRoster }
   | { kind: 'settings' }
   /** Show the panel as it was left (the toggle key). */
@@ -73,6 +76,8 @@ export const CHANNEL = {
   applyUpdate: 'update:apply',
   update: 'update:status',
   analyze: 'overlay:analyze',
+  startFrame: 'overlay:start-frame',
+  framed: 'overlay:framed',
   clearRoster: 'roster:clear',
 } as const;
 
@@ -104,4 +109,8 @@ export interface Api {
   analyze(): void;
   /** Forget the saved roster; plans then draw from every troop again. */
   clearRoster(): Promise<void>;
+  /** Draw a box round the enemy panel on the frame that was not recognized. */
+  startFrame(): void;
+  /** The box drawn, in window DIP. */
+  framed(box: Rect): void;
 }

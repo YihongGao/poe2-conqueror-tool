@@ -309,10 +309,41 @@ function render(): void {
   place(panel);
 }
 
-function showMessage(key: StringKey, detail?: string): void {
-  const toast = h('div', { class: 'toast' }, t(lang, key), detail && h('div', { class: 'muted small' }, detail));
-  root.replaceChildren(toast);
+function showMessage(key: StringKey, detail?: string, action?: 'frame'): void {
+  const offer =
+    action === 'frame' &&
+    h('div', { class: 'toast-action' }, h('span', { class: 'muted' }, t(lang, 'frame.ask')), h('button', { class: 'frame-btn', onclick: () => api.startFrame() }, t(lang, 'frame.button')));
+  const toast = h('div', { class: 'toast' }, t(lang, key), detail && h('div', { class: 'muted small' }, detail), offer);
+  root.replaceChildren(offer ? interactive(toast) : toast);
   api.setInteractive(false);
+}
+
+/** The captured screen, frozen, to drag a box on round the enemy grid; the box goes to main in window DIP. */
+function showFrame(image: string): void {
+  const box = h('div', { class: 'frame-box' });
+  box.hidden = true;
+  const layer = h('div', { class: 'frame-layer' }, h('img', { class: 'frame-shot', src: image, draggable: 'false' }), h('div', { class: 'frame-guide' }, t(lang, 'frame.guide')), box);
+  let start: { x: number; y: number } | null = null;
+  const rect = (e: MouseEvent) => ({ x: Math.min(start!.x, e.clientX), y: Math.min(start!.y, e.clientY), width: Math.abs(e.clientX - start!.x), height: Math.abs(e.clientY - start!.y) });
+  layer.addEventListener('mousedown', (e) => {
+    start = { x: e.clientX, y: e.clientY };
+    box.hidden = false;
+    Object.assign(box.style, { left: `${e.clientX}px`, top: `${e.clientY}px`, width: '0', height: '0' });
+  });
+  layer.addEventListener('mousemove', (e) => {
+    if (!start) return;
+    const r = rect(e);
+    Object.assign(box.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
+  });
+  layer.addEventListener('mouseup', (e) => {
+    if (!start) return;
+    const r = rect(e);
+    start = null;
+    // A click with no drag is no box: draw again.
+    if (r.width < 20 || r.height < 20) return void (box.hidden = true);
+    api.framed(r);
+  });
+  root.replaceChildren(layer);
 }
 
 function showSettings(error: string | null): void {
@@ -362,7 +393,8 @@ api.onUpdate((s) => {
 api.onShow(async (ev: ShowEvent) => {
   screen = { width: window.innerWidth, height: window.innerHeight };
   showUpdate = null;
-  if (ev.kind === 'message') showMessage(ev.key, ev.detail);
+  if (ev.kind === 'message') showMessage(ev.key, ev.detail, ev.action);
+  else if (ev.kind === 'frame') showFrame(ev.image);
   else if (ev.kind === 'settings') showSettings(null);
   else if (ev.kind === 'roster') {
     roster = ev.roster;

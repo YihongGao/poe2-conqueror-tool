@@ -11,6 +11,18 @@ export function toRgba(img: NativeImage): Rgba {
   return bgraToRgba(img.toBitmap(), width, height);
 }
 
+/** The frame as a JPEG data URL, to show the player the screen as it was captured. */
+export function frameDataUrl(frame: Rgba): string {
+  const bgra = Buffer.alloc(frame.data.length);
+  for (let i = 0; i < bgra.length; i += 4) {
+    bgra[i] = frame.data[i + 2]!;
+    bgra[i + 1] = frame.data[i + 1]!;
+    bgra[i + 2] = frame.data[i]!;
+    bgra[i + 3] = 255;
+  }
+  return `data:image/jpeg;base64,${nativeImage.createFromBitmap(bgra, { width: frame.width, height: frame.height }).toJPEG(85).toString('base64')}`;
+}
+
 export function loadPng(file: string): Rgba {
   const img = nativeImage.createFromBuffer(readFileSync(file));
   if (img.isEmpty()) throw new Error(`cannot decode ${file}`);

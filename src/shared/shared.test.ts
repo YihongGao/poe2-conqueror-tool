@@ -1,3 +1,4 @@
+import { parsePanelScales } from './panelScale';
 import { updateLine, updatePrompt } from './update';
 import { describe, expect, it } from 'vitest';
 import { BUFFS, TAGS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
@@ -95,7 +96,7 @@ describe('pipeline', () => {
   const roster: SavedRoster = { scannedAt: '2026-12-19T00:00:00.000Z', troops: [{ troopId: 'jade_warrior', count: 19 }] };
   let planned: PlanOptions | null = null;
   const deps = (panel: boolean, rosterCells: { troopId: string; count: number }[] = []) => ({
-    recognize: () => ({ panel: panel ? { x: 10, y: 20, width: 30, height: 40 } : null, army: [], slots: [{ confidence: 0.9, score: 0.95, runnerUp: null, digits: { score: 0.9, margin: 0.3 } }, null], minPower: null, siege: false }),
+    recognize: () => ({ panel: panel ? { x: 10, y: 20, width: 30, height: 40 } : null, army: [], slots: [{ confidence: 0.9, score: 0.95, runnerUp: null, digits: { score: 0.9, margin: 0.3 } }, null], minPower: null, siege: false, scale: panel ? 1 : null }),
     readRoster: () => rosterCells,
     plan: (_a: unknown, _t: unknown, o: PlanOptions) => ((planned = o), null),
     now: () => 0,
@@ -103,7 +104,7 @@ describe('pipeline', () => {
   });
   const screen = { width: 200, height: 200 };
   it('says no panel when neither the enemy panel nor the roster screen is found', () => {
-    expect(analyze(frame, 5, screen, [], DEFAULT_SETTINGS, null, deps(false))).toEqual({ kind: 'message', key: 'msg.noPanel' });
+    expect(analyze(frame, 5, screen, [], DEFAULT_SETTINGS, null, deps(false))).toEqual({ kind: 'message', key: 'msg.noPanel', action: 'frame' });
   });
   it('turns a roster screen into one entry per troop, counts summed, largest first', () => {
     const cells = [{ troopId: 'a', count: 2 }, { troopId: 'b', count: 50 }, { troopId: 'a', count: 21 }];
@@ -203,5 +204,12 @@ describe('minimum owned count', () => {
   it('reads only a whole number in range from disk', () => {
     expect(parseSettings({ minOwned: 100 }).minOwned).toBe(100);
     for (const bad of [0, -5, 2.5, '100', 1e9]) expect(parseSettings({ minOwned: bad }).minOwned).toBe(1);
+  });
+});
+
+describe('parsePanelScales', () => {
+  it('keeps the sizes measured per capture size and drops what is not one', () => {
+    expect(parsePanelScales({ '1920x1080': 0.5, '2560x1440': 0.667, bad: 0.5, '800x600': 'x', '1x1': 99 })).toEqual({ '1920x1080': 0.5, '2560x1440': 0.667 });
+    expect([parsePanelScales(null), parsePanelScales([1]), parsePanelScales('x')]).toEqual([{}, {}, {}]);
   });
 });

@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { parsePanelScales, type PanelScales } from '../shared/panelScale';
 import { parseRoster, type SavedRoster } from '../shared/roster';
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from '../shared/settings';
 
@@ -25,6 +26,18 @@ export function loadRoster(file: string, knownIds: ReadonlySet<string>): SavedRo
 
 export function saveRoster(file: string, r: SavedRoster): void {
   writeJsonAtomic(file, r);
+}
+
+export function loadPanelScales(file: string): PanelScales {
+  try {
+    return parsePanelScales(JSON.parse(readFileSync(file, 'utf8')));
+  } catch {
+    return {};
+  }
+}
+
+export function savePanelScales(file: string, s: PanelScales): void {
+  writeJsonAtomic(file, s);
 }
 
 /** Forgets the roster: the next start has none, as on a first run. */

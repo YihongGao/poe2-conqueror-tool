@@ -11,7 +11,9 @@ export function matchTroop(tr: Troop, query: string): boolean {
   return q.split(/\s+/).every((w) => hay.includes(w));
 }
 
-export const clampCount = (n: number): number => (Number.isFinite(n) ? Math.min(99, Math.max(1, Math.round(n))) : 1);
+/** Enemy stacks run to thousands (3,818 seen); this leaves room for more. */
+export const MAX_COUNT = 99_999;
+export const clampCount = (n: number): number => (Number.isFinite(n) ? Math.min(MAX_COUNT, Math.max(1, Math.round(n))) : 1);
 
 export interface PickerOpts {
   lang: Lang;
@@ -27,7 +29,7 @@ export function renderPicker(o: PickerOpts): HTMLElement {
   let count = o.current?.count ?? 1;
   const grid = h('div', { class: 'picker-grid' });
   const search = h('input', { class: 'search', type: 'text', placeholder: t(o.lang, 'picker.search'), spellcheck: false });
-  const countInput = h('input', { class: 'count-input', type: 'number', min: 1, max: 99, value: count });
+  const countInput = h('input', { class: 'count-input', type: 'number', min: 1, max: MAX_COUNT, value: count });
   countInput.addEventListener('input', () => {
     count = clampCount(countInput.valueAsNumber);
     if (o.current) o.onCount(count);

@@ -19,7 +19,7 @@ export interface PipelineDeps {
 
 /**
  * The enemy panel gives a plan; failing that, the army roster screen gives the player's troops (main saves
- * them); failing both, a hint to open one of the two.
+ * them); failing both, a hint to open one of the two, or to draw a box round a panel that is open but was not found.
  */
 export function analyze(frame: Rgba, captureMs: number, screen: Size, troops: Troop[], settings: Settings, roster: SavedRoster | null, deps: PipelineDeps): ShowEvent {
   const t0 = deps.now();
@@ -27,7 +27,7 @@ export function analyze(frame: Rgba, captureMs: number, screen: Size, troops: Tr
   const t1 = deps.now();
   if (!rec.panel) {
     const cells = deps.readRoster(frame);
-    return cells.length > 0 ? { kind: 'roster', roster: rosterFromCells(cells, deps.isoNow()) } : { kind: 'message', key: 'msg.noPanel' };
+    return cells.length > 0 ? { kind: 'roster', roster: rosterFromCells(cells, deps.isoNow()) } : { kind: 'message', key: 'msg.noPanel', action: 'frame' };
   }
   const options = planOptions(settings, roster);
   const plan = deps.plan(rec.army, troops, { ...options, siege: rec.siege });

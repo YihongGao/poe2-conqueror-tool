@@ -2,7 +2,7 @@
 // (troop and count). Pure TypeScript over RGBA pixels, no I/O.
 import { readCount, readDigits, scaledBox, type Box } from './digits';
 import { resizeArea } from './image';
-import { CELL_INNER, CELL_OUTER, CELL_PITCH, cellRect, locateGrid, type Grid } from './locate';
+import { CELL_INNER, CELL_OUTER, CELL_PITCH, cellRect, locateGrid, type Grid, type Look } from './locate';
 import type { EnemyArmy, Rgba } from './types';
 
 export interface Rect {
@@ -91,6 +91,8 @@ export interface Recognition {
   minPower: number | null;
   /** The battle requires a Siege Weapon, which takes one of our back row's two middle slots. */
   siege: boolean;
+  /** The panel's size over its size at 4K, null with no panel: what a drawn box measured, to remember. */
+  scale: number | null;
 }
 
 export function matchTroop(frame: Rgba, templates: PortraitTemplates, x: number, y: number, scale: number) {
@@ -151,11 +153,11 @@ function readRequirement(frame: Rgba, grid: Grid): { minPower: number | null; si
 /** A framed cell with no count and no clear portrait is an empty slot. */
 const EMPTY_SCORE = 0.6;
 
-export function recognizeArmy(frame: Rgba, templates: PortraitTemplates): Recognition {
-  const grid = locateGrid(frame);
+export function recognizeArmy(frame: Rgba, templates: PortraitTemplates, look: Look = {}): Recognition {
+  const grid = locateGrid(frame, look);
   const army: EnemyArmy = Array(8).fill(null);
   const slots: (SlotReading | null)[] = Array(8).fill(null);
-  if (!grid) return { panel: null, army, slots, minPower: null, siege: false };
+  if (!grid) return { panel: null, army, slots, minPower: null, siege: false, scale: null };
   for (let s = 0; s < 8; s++) {
     if (!grid.present[s]) continue;
     const r = cellRect(grid, s);
@@ -172,5 +174,5 @@ export function recognizeArmy(frame: Rgba, templates: PortraitTemplates): Recogn
   }
   const last = cellRect(grid, 7);
   const first = cellRect(grid, 0);
-  return { panel: { x: first.x, y: first.y, width: last.x + last.w - first.x, height: last.y + last.h - first.y }, army, slots, ...readRequirement(frame, grid) };
+  return { panel: { x: first.x, y: first.y, width: last.x + last.w - first.x, height: last.y + last.h - first.y }, army, slots, ...readRequirement(frame, grid), scale: grid.scale };
 }

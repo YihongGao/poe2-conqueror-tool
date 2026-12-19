@@ -91,3 +91,39 @@ describe('recognizeArmy on real screenshots', () => {
     expect(buildTemplates([]).troopIds).toEqual([]);
   });
 });
+
+/** The frame on a taller canvas: the panel keeps its size while frame.height / 2160 grows, as when the interface is not sized by the screen's height. */
+function padBelow(frame: { width: number; height: number; data: Uint8Array }, rows: number) {
+  const data = new Uint8Array(frame.width * (frame.height + rows) * 4);
+  data.set(frame.data);
+  return { width: frame.width, height: frame.height + rows, data };
+}
+
+describe('recognizeArmy with a box drawn round the grid', () => {
+  // army-14 is 1080p: its grid sits at (658, 508) at scale 0.5. On a 1300-row canvas the height says 0.6.
+  const n = 14;
+  const padded = () => padBelow(screenshot(n), 220);
+  const rough = { x: 640, y: 492, w: 352, h: 162 };
+
+  it('finds nothing when the height gives the wrong size', () => {
+    expect(recognizeArmy(padded(), templates).panel).toBeNull();
+  });
+
+  it('reads the whole panel from a loose box and measures its scale', () => {
+    const rec = recognizeArmy(padded(), templates, { area: rough });
+    expect(rec.army).toEqual(truth(n).army);
+    expect({ minPower: rec.minPower, siege: rec.siege }).toEqual(truthRequirement(n));
+    expect(rec.scale).toBeCloseTo(0.5, 2);
+  });
+
+  it('reads it again from the remembered scale, with no box', () => {
+    const rec = recognizeArmy(padded(), templates, { scale: recognizeArmy(padded(), templates, { area: rough }).scale! });
+    expect(rec.army).toEqual(truth(n).army);
+  });
+
+  it('reads a 4K panel from a box as it does without one', () => {
+    const rec = recognizeArmy(screenshot(1), templates, { area: { x: 1245, y: 1012, w: 680, h: 305 } });
+    expect(rec.army).toEqual(truth(1).army);
+    expect(rec.scale).toBeCloseTo(1, 2);
+  });
+});
