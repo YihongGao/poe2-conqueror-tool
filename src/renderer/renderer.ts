@@ -1,5 +1,5 @@
 import { computeCounterPlan } from '../core/engine';
-import { FACTIONS, slotKey, type CounterPlan, type EnemyArmy, type Faction, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
+import { slotKey, type CounterPlan, type EnemyArmy, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
 import { clampPanel, placePanel, type Size } from '../shared/geometry';
 import type { Api, AppInfo, ResultPayload, ShowEvent, UpdateStatus } from '../shared/ipc';
@@ -121,20 +121,16 @@ function frame(...children: (Node | null)[]): HTMLElement {
   return panel;
 }
 
-/** My faction, the neutral filter and the roster filter, right in the result panel: a forgotten setting is one click away. */
-function optionBar(): HTMLElement {
-  const factions = ['all', ...FACTIONS.filter((f) => f !== 'none')] as (Faction | 'all')[];
+/** The roster filter right in the result panel: a forgotten setting is one click away. Without a roster there is nothing to set. */
+function optionBar(): HTMLElement | null {
+  if (!roster) return null;
   const chip = (label: string, on: boolean, patch: Partial<Settings>) =>
-    h('button', { class: `opt-chip${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => void applySettings(patch) }, `${on && patch.myFaction === undefined ? '✓ ' : ''}${label}`);
+    h('button', { class: `opt-chip${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => void applySettings(patch) }, `${on ? '✓ ' : ''}${label}`);
   return h(
     'div',
     { class: 'opt-bar' },
-    h('span', { class: 'opt-label' }, t(lang, 'settings.faction')),
-    ...factions.map((f) => chip(t(lang, `faction.${f}`), settings.myFaction === f, { myFaction: f })),
-    h('span', { class: 'opt-sep' }),
-    chip(t(lang, 'settings.excludeNeutral'), settings.excludeNeutral, { excludeNeutral: !settings.excludeNeutral }),
-    roster && chip(t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
-    roster && settings.useRoster && minOwnedField(),
+    chip(t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
+    settings.useRoster && minOwnedField(),
   );
 }
 

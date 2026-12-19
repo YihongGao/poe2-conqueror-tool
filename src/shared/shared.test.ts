@@ -1,6 +1,6 @@
 import { updateLine } from './update';
 import { describe, expect, it } from 'vitest';
-import { BUFFS, TAGS, FACTIONS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
+import { BUFFS, TAGS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
 import { parseRoster, planOptions, type SavedRoster } from './roster';
 import { bgraToRgba, clampPanel, frameRectToDip, placePanel } from './geometry';
 import { acceleratorFromKey, DEFAULT_SETTINGS, isValidHotkey, parseSettings } from './settings';
@@ -13,11 +13,11 @@ describe('settings', () => {
   it('falls back to defaults for junk', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('x')).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings({ hotkey: 'Q', myFaction: 'orc', excludeNeutral: 'yes', language: 'fr' })).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings({ hotkey: 'Q', language: 'fr' })).toEqual(DEFAULT_SETTINGS);
   });
   it('keeps valid fields and fixes only the bad ones', () => {
-    const s = parseSettings({ hotkey: 'Alt+F5', toggleHotkey: 'F9', myFaction: 'karui', excludeNeutral: true, useRoster: false, splitStacks: 'no', language: 'cn', panelPos: { x: 10 }, detailsOpen: true });
-    expect(s).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Alt+F5', toggleHotkey: 'F9', myFaction: 'karui', excludeNeutral: true, useRoster: false, detailsOpen: true });
+    const s = parseSettings({ hotkey: 'Alt+F5', toggleHotkey: 'F9', useRoster: false, splitStacks: 'no', language: 'cn', panelPos: { x: 10 }, detailsOpen: true });
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Alt+F5', toggleHotkey: 'F9', useRoster: false, detailsOpen: true });
   });
   it('keeps a dragged panel position', () => {
     expect(parseSettings({ panelPos: { x: 120, y: 40 } }).panelPos).toEqual({ x: 120, y: 40 });
@@ -25,9 +25,6 @@ describe('settings', () => {
   it('never puts both actions on one key', () => {
     expect(parseSettings({ hotkey: 'Control+Shift+Q', toggleHotkey: 'Control+Shift+Q' }).toggleHotkey).toBe('F2');
     expect(parseSettings({ hotkey: 'F2' }).toggleHotkey).toBe('');
-  });
-  it('rejects neutral as a player faction', () => {
-    expect(parseSettings({ myFaction: 'none' }).myFaction).toBe('all');
   });
   it('validates hotkeys', () => {
     expect(isValidHotkey('Control+Shift+Q')).toBe(true);
@@ -79,9 +76,8 @@ describe('strings', () => {
     }
     for (const b of BUFFS) expect(STRING_KEYS).toContain(`buff.${b}`);
   });
-  it('has a label for every tag and faction', () => {
+  it('has a label for every tag', () => {
     for (const k of TAGS) expect(STRING_KEYS).toContain(`tag.${k}`);
-    for (const k of ['all', ...FACTIONS]) expect(STRING_KEYS).toContain(`faction.${k}`);
   });
   it('has no empty string and fills placeholders', () => {
     for (const k of STRING_KEYS) expect(t('tw', k).length, k).toBeGreaterThan(0);
@@ -138,8 +134,15 @@ describe('saved roster', () => {
   it('reads anything else as no roster', () => {
     for (const raw of [null, 3, {}, { scannedAt: 'x', troops: [] }, { scannedAt: 1, troops: [{ troopId: 'jade_warrior', count: 1 }] }]) expect(parseRoster(raw, known)).toBeNull();
   });
+  it('plans with every troop of the roster, whatever its faction', () => {
+    const troops = (table as TroopTable).troops;
+    const army: EnemyArmy = [{ troopId: 'hedge_knight', count: 300 }, null, null, null, { troopId: 'faridun_butcher', count: 200 }, null, null, null];
+    const roster: SavedRoster = { scannedAt: 'x', troops: [{ troopId: 'ezomyte_cleaver', count: 875 }, { troopId: 'blackbark_demolisher', count: 145 }] };
+    const plan = computeCounterPlan(army, troops, planOptions(DEFAULT_SETTINGS, roster))!;
+    expect([...plan.front, ...plan.back].map((slot) => slot?.troopId)).toContain('ezomyte_cleaver');
+  });
   it('gives older settings files the new defaults', () => {
-    expect(parseSettings({ hotkey: 'Control+Shift+Q', myFaction: 'karui', excludeNeutral: true, language: 'tw' })).toMatchObject({ useRoster: true, splitStacks: true, myFaction: 'karui' });
+    expect(parseSettings({ hotkey: 'Control+Shift+Q', myFaction: 'karui', excludeNeutral: true, language: 'tw' })).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Control+Shift+Q' });
   });
 });
 

@@ -27,7 +27,8 @@ export function parseRoster(raw: unknown, knownIds: ReadonlySet<string>): SavedR
 
 /** The planner options a run uses: the settings, plus the roster when it is on and there is one. */
 export function planOptions(s: Settings, roster: SavedRoster | null): PlanOptions {
-  return { myFaction: s.myFaction, excludeNeutral: s.excludeNeutral, owned: s.useRoster && roster ? ownedMap(roster, s.minOwned) : null, splitStacks: s.splitStacks };
+  // Every troop the roster holds is ours to use, whatever its faction.
+  return { myFaction: 'all', excludeNeutral: false, owned: s.useRoster && roster ? ownedMap(roster, s.minOwned) : null, splitStacks: s.splitStacks };
 }
 
 /** One entry per troop over all roster cells, the largest count first. */

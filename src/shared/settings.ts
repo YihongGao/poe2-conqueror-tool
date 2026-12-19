@@ -1,5 +1,5 @@
 // User settings: the shape, the defaults and a validator for whatever is on disk.
-import { FACTIONS, type Faction, type Lang } from '../core/types';
+import type { Lang } from '../core/types';
 
 export interface Point {
   x: number;
@@ -11,8 +11,6 @@ export interface Settings {
   hotkey: string;
   /** Shows or hides the panel as it was left, without reading the screen. */
   toggleHotkey: string;
-  myFaction: Faction | 'all';
-  excludeNeutral: boolean;
   /** Plan with only the troops of the last roster read (when there is one). */
   useRoster: boolean;
   /** With the roster on, a troop the player has fewer of than this is left out of the plan. */
@@ -29,8 +27,6 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   hotkey: 'Control+Shift+Q',
   toggleHotkey: 'F2',
-  myFaction: 'all',
-  excludeNeutral: false,
   useRoster: true,
   minOwned: 1,
   splitStacks: true,
@@ -64,7 +60,6 @@ export function isValidHotkey(s: unknown): s is string {
 export function parseSettings(raw: unknown): Settings {
   const o = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const d = DEFAULT_SETTINGS;
-  const faction = o.myFaction === 'all' || (FACTIONS as readonly unknown[]).includes(o.myFaction) ? (o.myFaction as Settings['myFaction']) : d.myFaction;
   const lang = ENABLED_LANGS.includes(o.language as Lang) ? (o.language as Lang) : d.language;
   const hotkey = isValidHotkey(o.hotkey) ? o.hotkey : d.hotkey;
   const toggle = isValidHotkey(o.toggleHotkey) && o.toggleHotkey !== hotkey ? o.toggleHotkey : d.toggleHotkey;
@@ -73,9 +68,6 @@ export function parseSettings(raw: unknown): Settings {
     hotkey,
     // Two actions on one key would fight; a clash falls back to the default (or to none when that clashes too).
     toggleHotkey: toggle === hotkey ? '' : toggle,
-    // A neutral-only faction filter makes no sense; 'none' is not a player faction.
-    myFaction: faction === 'none' ? d.myFaction : faction,
-    excludeNeutral: typeof o.excludeNeutral === 'boolean' ? o.excludeNeutral : d.excludeNeutral,
     useRoster: typeof o.useRoster === 'boolean' ? o.useRoster : d.useRoster,
     minOwned: Number.isInteger(o.minOwned) && (o.minOwned as number) >= 1 && (o.minOwned as number) <= MAX_MIN_OWNED ? (o.minOwned as number) : d.minOwned,
     splitStacks: typeof o.splitStacks === 'boolean' ? o.splitStacks : d.splitStacks,

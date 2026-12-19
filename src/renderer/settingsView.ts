@@ -1,4 +1,4 @@
-import { FACTIONS, type Faction, type Lang } from '../core/types';
+import type { Lang } from '../core/types';
 import { acceleratorFromKey, ENABLED_LANGS, MAX_MIN_OWNED, type Settings } from '../shared/settings';
 import type { AppInfo, UpdateStatus } from '../shared/ipc';
 import { t } from '../shared/strings';
@@ -40,15 +40,6 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
   const hotkey = keyField('hotkey', false);
   const toggleHotkey = keyField('toggleHotkey', true);
 
-  const faction = h('select', { class: 'select' });
-  for (const f of ['all', ...FACTIONS.filter((x) => x !== 'none')] as (Faction | 'all')[]) {
-    faction.append(h('option', { value: f, selected: f === draft.myFaction }, t(lang, `faction.${f}`)));
-  }
-  faction.addEventListener('change', () => (draft.myFaction = faction.value as Faction | 'all'));
-
-  const neutral = h('input', { type: 'checkbox', checked: draft.excludeNeutral });
-  neutral.addEventListener('change', () => (draft.excludeNeutral = neutral.checked));
-
   const useRoster = h('input', { type: 'checkbox', checked: draft.useRoster });
   useRoster.addEventListener('change', () => (draft.useRoster = useRoster.checked));
 
@@ -75,8 +66,6 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
     h('label', { class: 'field' }, t(lang, 'settings.hotkey'), hotkey),
     h('label', { class: 'field' }, t(lang, 'settings.toggleHotkey'), toggleHotkey),
     h('div', { class: 'muted small' }, t(lang, 'settings.hotkeyHint')),
-    h('label', { class: 'field' }, t(lang, 'settings.faction'), faction),
-    h('label', { class: 'field check' }, neutral, t(lang, 'settings.excludeNeutral')),
     h('label', { class: 'field check' }, useRoster, t(lang, 'option.useRoster')),
     h('label', { class: 'field' }, t(lang, 'settings.minOwned'), minOwned),
     h('div', { class: 'muted small' }, t(lang, 'settings.minOwnedHint')),

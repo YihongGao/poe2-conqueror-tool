@@ -63,8 +63,6 @@ const tw = {
   'settings.hotkeyHint': '點擊欄位後按下新的組合鍵（需含 Ctrl / Alt / Shift 之一，或單獨的 F1–F12）。顯示／隱藏可按 Delete 清除。',
   'settings.toggleHotkey': '顯示／隱藏',
   'settings.noKey': '（無）',
-  'settings.faction': '我方陣營',
-  'settings.excludeNeutral': '排除中立兵種',
   'settings.splitStacks': '同一兵種可分到多格（遊戲允許拆分部隊）',
   'option.useRoster': '只用我有的兵種',
   'option.minOwnedBefore': '至少',
@@ -86,12 +84,6 @@ const tw = {
   'settings.save': '儲存',
   'settings.cancel': '取消',
 
-  'faction.all': '全部陣營',
-  'faction.none': '中立',
-  'faction.ezomyte': '艾茲麥',
-  'faction.maraketh': '馬拉克斯',
-  'faction.karui': '卡魯',
-  'faction.sanguar': '桑古爾',
 
   'lang.tw': '繁體中文',
   'lang.cn': '简体中文（尚未提供）',
