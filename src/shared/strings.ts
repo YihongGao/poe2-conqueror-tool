@@ -3,7 +3,7 @@
 import type { Lang } from '../core/types';
 
 const tw = {
-  'app.name': 'PoE2 征服者克制助手',
+  'app.name': 'PoE2 征服者助手',
   'header.title': '克制建議',
   'header.hint': 'Esc 或再按一次熱鍵關閉　點擊格子可修正',
   'header.settings': '設定',
@@ -72,7 +72,7 @@ const tw = {
   'tray.settings': '設定',
   'tray.autostart': '開機自動啟動',
   'tray.quit': '結束',
-  'tray.tooltip': 'PoE2 征服者克制助手　熱鍵 {hotkey}',
+  'tray.tooltip': 'PoE2 征服者助手　熱鍵 {hotkey}',
 
   // Engine vocabulary. Terms follow the zh-TW client's own mod text (不潔魔法、目眩、鼓舞、振奮、無形、虹吸).
   // chip.*: the short label under a formation slot (a reason key or a buff).

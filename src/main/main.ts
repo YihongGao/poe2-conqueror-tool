@@ -43,6 +43,8 @@ let hideTimer: NodeJS.Timeout | null = null;
 let rendererReady = false;
 let pending: ShowEvent | null = null;
 
+// Settings live under a fixed folder name, not the display name, so renaming the app keeps them.
+app.setPath('userData', path.join(app.getPath('appData'), 'poe2-conqueror-tool'));
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
 } else {
