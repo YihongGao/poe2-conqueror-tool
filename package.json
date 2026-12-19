@@ -51,7 +51,6 @@
       "zh-TW",
       "en-US"
     ],
-    "compression": "maximum",
     "win": {
       "target": [
         {
