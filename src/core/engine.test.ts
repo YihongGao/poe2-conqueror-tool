@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import troopTable from '../../data/troops.json';
 import { computeCounterPlan } from './engine';
-import type { EnemyArmy, PlanOptions, Troop, TroopTable } from './types';
+import { slotKey, type EnemyArmy, type PlanOptions, type Troop, type TroopTable } from './types';
 
 const troops = (troopTable as TroopTable).troops;
 const byId = new Map(troops.map((t) => [t.id, t]));
@@ -126,6 +126,25 @@ describe('computeCounterPlan', () => {
     const plan = computeCounterPlan(enemy, troops, { ...all, owned: { jade_warrior: 19 }, splitStacks: false })!;
     expect(slotIds(plan).length).toBeLessThanOrEqual(1);
     expect(plan.front.filter((slot) => slot === null).length + plan.back.filter((slot) => slot === null).length).toBeGreaterThanOrEqual(7);
+  });
+
+  it('offers the next best troop for a slot the player turned down (換一個)', () => {
+    const first = computeCounterPlan(enemy, troops, { ...all, owned: roster })!;
+    const was = first.front[0]!.troopId;
+    const next = computeCounterPlan(enemy, troops, { ...all, owned: roster, skip: { [slotKey('front', 0)]: [was] } })!;
+    expect(next.front[0]!.troopId).not.toBe(was);
+    expect(roster[next.front[0]!.troopId]).toBeGreaterThan(0);
+  });
+
+  it('leaves the slot empty once every candidate is turned down, and the rest of the formation still fills', () => {
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: { jade_warrior: 19, karui_warrior: 3 }, skip: { [slotKey('front', 0)]: ['jade_warrior', 'karui_warrior'] } })!;
+    expect(plan.front[0]).toBeNull();
+    expect(plan.front[1]).not.toBeNull();
+  });
+
+  it('turning a troop down in one slot does not remove it from the others', () => {
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: { jade_warrior: 19 }, skip: { [slotKey('front', 0)]: ['jade_warrior'] } })!;
+    expect(plan.front.slice(1).map((slot) => slot?.troopId)).toEqual(['jade_warrior', 'jade_warrior', 'jade_warrior']);
   });
 
   it('is deterministic and does not depend on the options object being reused', () => {

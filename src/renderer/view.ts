@@ -1,5 +1,5 @@
 // Draws the result panel: enemy army, recommended formation, lists and the composition bar.
-import type { CounterPlan, EnemyArmy, FormationSlot, ScoredTroop, Tag, Troop } from '../core/types';
+import type { CounterPlan, EnemyArmy, FormationRow, FormationSlot, ScoredTroop, Tag, Troop } from '../core/types';
 import { noteText, t } from '../shared/strings';
 import type { Lang } from '../core/types';
 import type { SavedRoster } from '../shared/roster';
@@ -31,6 +31,12 @@ export interface ViewCtx {
   /** 推薦兵種, 輔助兵種, 避雷 and 敵方組成 are shown; folded by default to keep the panel short. */
   detailsOpen: boolean;
   onToggleDetails: () => void;
+  /** How many troops the player turned down for a formation slot. */
+  skipped: (row: FormationRow, col: number) => number;
+  /** 換一個: turn down the slot's troop and show the next best. */
+  onNext: (row: FormationRow, col: number, troopId: string) => void;
+  /** 還原: forget the turned-down troops of a slot. */
+  onRestore: (row: FormationRow, col: number) => void;
 }
 
 function portrait(tr: Troop | undefined, cls = ''): HTMLElement {
@@ -66,21 +72,31 @@ function enemyBoard(c: ViewCtx): HTMLElement {
 function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
   const board = h('div', { class: 'board formation' });
   // As the game's own army panel lays it out: front row I on top, back row II below. The enemy popup is the mirror image.
-  const rows: [string, (FormationSlot | null)[]][] = [[t(c.lang, 'row.front'), plan.front], [t(c.lang, 'row.back'), plan.back]];
-  for (const [label, slots] of rows) {
+  const rows: [FormationRow, string, (FormationSlot | null)[]][] = [['front', t(c.lang, 'row.front'), plan.front], ['back', t(c.lang, 'row.back'), plan.back]];
+  for (const [rowKey, label, slots] of rows) {
     board.append(h('div', { class: 'row-label' }, label));
     const row = h('div', { class: 'row' });
     for (let col = 0; col < 4; col++) {
       const s = slots[col] ?? null;
       const tr = s ? c.troops.get(s.troopId) : undefined;
+      const skipped = c.skipped(rowKey, col);
+      const restore = (cls: string, label: string) =>
+        h('button', { class: cls, title: t(c.lang, 'slot.restoreHint'), onclick: () => c.onRestore(rowKey, col) }, label);
+      if (!s && skipped > 0) {
+        // Every candidate for this slot was turned down: say so, and offer the way back.
+        row.append(h('div', { class: 'card mine blank exhausted' }, h('div', { class: 'name' }, t(c.lang, 'slot.noMore')), restore('slot-restore wide', t(c.lang, 'slot.restore'))));
+        continue;
+      }
       row.append(
         h(
           'div',
-          { class: `card mine${s ? '' : ' blank'}` },
+          // The reason (剋野獸, 抗物理…) is a tooltip: the card needs its room for 換一個.
+          { class: `card mine${s ? '' : ' blank'}${skipped > 0 ? ' swapped' : ''}`, title: s?.tagKey ? noteText(c.lang, 'chip', s.tagKey) : '' },
           portrait(tr),
           h('div', { class: 'name' }, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
-          s?.tagKey && h('span', { class: 'chip' }, noteText(c.lang, 'chip', s.tagKey)),
           s && c.owned && ownedBadge(c.lang, c.owned[s.troopId] ?? 0),
+          s && skipped > 0 && restore('slot-undo', '↶'),
+          s && h('div', { class: 'slot-actions' }, h('button', { class: 'slot-btn', title: t(c.lang, 'slot.nextHint'), onclick: () => c.onNext(rowKey, col, s.troopId) }, t(c.lang, 'slot.next'))),
         ),
       );
     }

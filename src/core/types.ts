@@ -130,7 +130,14 @@ export interface PlanOptions {
   owned: Readonly<Record<string, number>> | null;
   /** One troop may fill several formation slots (the game lets a stack be split); with `owned`, at most one slot per unit. */
   splitStacks: boolean;
+  /** Troops the player turned down for one formation slot (換一個), keyed by `slotKey`; absent means none. */
+  skip?: Readonly<Record<string, readonly string[]>>;
 }
+
+export type FormationRow = 'front' | 'back';
+
+/** The key of a formation slot in `PlanOptions.skip`. */
+export const slotKey = (row: FormationRow, col: number): string => `${row}-${col}`;
 
 /** An RGBA image in memory, row-major, 4 bytes per pixel. */
 export interface Rgba {

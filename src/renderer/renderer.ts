@@ -1,5 +1,5 @@
 import { computeCounterPlan } from '../core/engine';
-import { FACTIONS, type CounterPlan, type EnemyArmy, type Faction, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
+import { FACTIONS, slotKey, type CounterPlan, type EnemyArmy, type Faction, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
 import { clampPanel, placePanel, type Size } from '../shared/geometry';
 import type { Api, AppInfo, ResultPayload, ShowEvent, UpdateStatus } from '../shared/ipc';
@@ -33,6 +33,8 @@ let screen: Size = { width: window.innerWidth, height: window.innerHeight };
 let anchor: ResultPayload['panel'] = null;
 let timingText = '';
 let pickerSlot: number | null = null;
+/** Troops the player turned down per formation slot (換一個); a new read of the enemy forgets them. */
+let skip: Record<string, string[]> = {};
 let appInfo: AppInfo | null = null;
 /** Redraws the open settings panel's update line; null when the panel is closed. */
 let showUpdate: ((s: UpdateStatus) => void) | null = null;
@@ -158,7 +160,7 @@ async function applySettings(patch: Partial<Settings>): Promise<void> {
 
 function recompute(): void {
   try {
-    plan = computeCounterPlan(army, TROOPS, options);
+    plan = computeCounterPlan(army, TROOPS, { ...options, skip });
   } catch (e) {
     console.error('recompute failed', e);
   }
@@ -182,6 +184,19 @@ const makeBody = (): HTMLElement =>
     owned: roster ? ownedMap(roster) : null,
     onEditSlot: (i) => ((pickerSlot = i), render()),
     detailsOpen: settings.detailsOpen,
+    skipped: (row, col) => skip[slotKey(row, col)]?.length ?? 0,
+    onNext: (row, col, troopId) => {
+      const k = slotKey(row, col);
+      skip = { ...skip, [k]: [...(skip[k] ?? []), troopId] };
+      recompute();
+      render();
+    },
+    onRestore: (row, col) => {
+      const { [slotKey(row, col)]: _, ...rest } = skip;
+      skip = rest;
+      recompute();
+      render();
+    },
     onToggleDetails: () => {
       rememberUi({ detailsOpen: !settings.detailsOpen });
       render();
@@ -304,6 +319,7 @@ api.onShow(async (ev: ShowEvent) => {
     roster = r.roster;
     anchor = r.panel;
     hasResult = true;
+    skip = {};
     sheet = 'plan';
     pickerSlot = null;
     timingText = r.timings ? t(lang, 'timing.total', { ms: Math.round(r.timings.totalMs) }) : '';

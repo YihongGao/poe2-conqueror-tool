@@ -4,8 +4,8 @@
 // The scoring is a table of rules (data), not an if-chain: each rule says when it applies to a
 // candidate, how much of the enemy army it speaks to (its weight), the weight it must exceed, and
 // how many points that weight is worth. Adding or tuning a rule is one row.
-import { COUNTER_TAGS } from './types';
-import type { Buff, CounterPlan, EnemyArmy, PlanOptions, ScoreNote, ScoredTroop, Tag, Trait, Troop } from './types';
+import { COUNTER_TAGS, slotKey } from './types';
+import type { Buff, CounterPlan, EnemyArmy, FormationRow, PlanOptions, ScoreNote, ScoredTroop, Tag, Trait, Troop } from './types';
 
 /** Everything the rules read about the enemy army. Shares are fractions of the weighted army, 0..1. */
 interface ArmyStats {
@@ -237,6 +237,11 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     return owned === null || used < (owned[t.id] ?? 0);
   };
   const take = (t: Troop): void => void slotsUsed.set(t.id, (slotsUsed.get(t.id) ?? 0) + 1);
+  // A slot never offers a troop the player turned down for it.
+  const allowed = (row: FormationRow, col: number) => {
+    const skipped = options.skip?.[slotKey(row, col)] ?? [];
+    return (t: Troop): boolean => free(t) && !skipped.includes(t.id);
+  };
   const front: CounterPlan['front'] = [];
   const back: CounterPlan['back'] = [];
   for (let col = 0; col < 4; col++) {
@@ -245,7 +250,7 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     const focus = eFront ?? eBack;
 
     const frontEvals = new Map<string, ScoredTroop>();
-    const bestF = pickBest(frontPool.filter(free), (t) => {
+    const bestF = pickBest(frontPool.filter(allowed('front', col)), (t) => {
       const ev = evaluate(t, stats, focus);
       frontEvals.set(t.id, ev);
       return ev.score - 14 * (usedFront.get(t.id) ?? 0);
@@ -258,7 +263,7 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
 
     const wantSupport = col === 1 || col === 2;
     const backEvals = new Map<string, ScoredTroop>();
-    const bestB = pickBest(backPool.filter(free), (t) => {
+    const bestB = pickBest(backPool.filter(allowed('back', col)), (t) => {
       const ev = evaluate(t, stats, eBack ?? focus);
       backEvals.set(t.id, ev);
       let bonus = 0;
