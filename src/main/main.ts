@@ -1,12 +1,11 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray, type Display } from 'electron';
-import fs from 'node:fs';
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, Tray, type Display } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { computeCounterPlan } from '../core/engine';
 import { buildTemplates, recognizeArmy, type PortraitTemplates } from '../core/recognize';
 import type { EnemyArmy, Rgba, TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
-import { CHANNEL, type ShowEvent, type ResultPayload, type SaveResult } from '../shared/ipc';
+import { CHANNEL, type AppInfo, type ShowEvent, type ResultPayload, type SaveResult, type UpdateStatus } from '../shared/ipc';
 import { isValidHotkey, parseSettings, type Settings } from '../shared/settings';
 import { t } from '../shared/strings';
 import { captureGame, loadPng, toRgba } from './capture';
@@ -15,6 +14,7 @@ import { bgraToRgba } from '../shared/geometry';
 import { loadRoster, loadSettings, saveRoster, saveSettings } from './settingsStore';
 import { recognizeRoster } from '../core/roster';
 import { planOptions, type SavedRoster } from '../shared/roster';
+import { createUpdater, edition, type Updater } from './updater';
 
 const TROOPS = (troopData as TroopTable).troops;
 const HIDE_MESSAGE_MS = 4000;
@@ -36,9 +36,7 @@ const DEV_SAVE_FRAME = devArg('--save-frame');
 let overlay: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let refreshTray: () => void = () => undefined;
-/** A newer release the portable build found; it cannot update itself, so the tray offers the download. */
-let newerVersion: string | null = null;
-const RELEASES_URL = 'https://github.com/YihongGao/poe2-conqueror-tool/releases/latest';
+let updater: Updater | null = null;
 let settings: Settings;
 let settingsFile: string;
 let roster: SavedRoster | null = null;
@@ -229,8 +227,10 @@ function buildTray(): void {
         click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }),
       });
     }
-    if (newerVersion) {
-      items.push({ type: 'separator' }, { label: t(lang, 'tray.update', { version: newerVersion }), click: () => void shell.openExternal(RELEASES_URL) });
+    const u = updater?.status();
+    if (u?.state === 'available' || u?.state === 'ready') {
+      const key = u.state === 'ready' ? 'tray.updateReady' : 'tray.update';
+      items.push({ type: 'separator' }, { label: t(lang, key, { version: u.version }), click: () => updater?.apply() });
     }
     items.push({ type: 'separator' }, { label: t(lang, 'tray.quit'), click: () => app.quit() });
     tray?.setContextMenu(Menu.buildFromTemplate(items));
@@ -258,30 +258,13 @@ function onSaveSettings(raw: unknown): SaveResult {
   return { ok: true, settings };
 }
 
-/** The NSIS installer leaves its uninstaller beside the exe; the portable zip has none. */
-function isInstalled(): boolean {
-  return fs.existsSync(path.join(path.dirname(process.execPath), `Uninstall ${app.getName()}.exe`));
-}
-
-async function checkForUpdates(): Promise<void> {
-  if (!app.isPackaged) return;
-  try {
-    const { autoUpdater } = await import('electron-updater');
-    autoUpdater.on('error', (e) => log('update check failed', String(e)));
-    if (isInstalled()) {
-      await autoUpdater.checkForUpdatesAndNotify();
-      return;
-    }
-    // The portable build only checks: installing the NSIS update would leave a second, installed copy.
-    autoUpdater.autoDownload = false;
-    const found = await autoUpdater.checkForUpdates();
-    if (!found?.isUpdateAvailable) return;
-    newerVersion = found.updateInfo.version;
-    log('update available (portable)', newerVersion);
-    refreshTray();
-    tray?.displayBalloon({ title: app.getName(), content: t(settings.language, 'tray.update', { version: newerVersion }) });
-  } catch (e) {
-    log('update check failed', String(e));
+/** Keeps the tray and an open settings panel in step with the updater; says so once when a newer version is found. */
+function onUpdateStatus(s: UpdateStatus): void {
+  refreshTray();
+  overlay?.webContents.send(CHANNEL.update, s);
+  if (s.state === 'available' || s.state === 'ready') {
+    const key = s.state === 'ready' ? 'tray.updateReady' : 'tray.update';
+    tray?.displayBalloon({ title: app.getName(), content: t(settings.language, key, { version: s.version }) });
   }
 }
 
@@ -292,9 +275,13 @@ app.whenReady().then(() => {
   roster = loadRoster(rosterFile, new Set(TROOPS.map((t) => t.id)));
   overlay = createOverlay();
   buildTemplatesFromDisk();
+  updater = createUpdater(onUpdateStatus, log);
   buildTray();
 
   ipcMain.handle(CHANNEL.getSettings, () => settings);
+  ipcMain.handle(CHANNEL.appInfo, (): AppInfo => ({ version: app.getVersion(), edition: edition(), update: updater!.status() }));
+  ipcMain.handle(CHANNEL.checkUpdate, () => updater!.check());
+  ipcMain.on(CHANNEL.applyUpdate, () => updater?.apply());
   ipcMain.handle(CHANNEL.saveSettings, (_e, raw) => onSaveSettings(raw));
   ipcMain.on(CHANNEL.hide, hidePanel);
   ipcMain.on(CHANNEL.interactive, (_e, on: unknown) => overlay?.setIgnoreMouseEvents(on !== true, { forward: true }));
@@ -309,7 +296,7 @@ app.whenReady().then(() => {
 
   if (!registerHotkey(settings.hotkey)) log(`cannot register ${settings.hotkey}`);
   if (DEV_FIXTURE || DEV_FRAME || DEV_CAPTURE) void onHotkey();
-  void checkForUpdates();
+  void updater.check();
 });
 
 /** Dev: save the overlay as a PNG once the renderer reports a finished render, then quit. */

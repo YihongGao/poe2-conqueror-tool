@@ -32,6 +32,29 @@ export type ShowEvent =
   | { kind: 'roster'; roster: SavedRoster }
   | { kind: 'settings' };
 
+/** How this copy was shipped: the NSIS installer, the portable zip, or an unpackaged dev run. */
+export type Edition = 'installed' | 'portable' | 'dev';
+
+export type UpdateStatus =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'latest' }
+  /** Installed build: the newer version is downloading. */
+  | { state: 'downloading'; version: string }
+  /** Installed build: downloaded, installs on quit or on apply. */
+  | { state: 'ready'; version: string }
+  /** Portable build: a newer version is on the releases page. */
+  | { state: 'available'; version: string }
+  | { state: 'error' }
+  /** A dev run has no releases to compare with. */
+  | { state: 'unsupported' };
+
+export interface AppInfo {
+  version: string;
+  edition: Edition;
+  update: UpdateStatus;
+}
+
 export const CHANNEL = {
   show: 'overlay:show',
   hide: 'overlay:hide',
@@ -40,6 +63,10 @@ export const CHANNEL = {
   saveSettings: 'settings:save',
   ready: 'overlay:ready',
   rendered: 'overlay:rendered',
+  appInfo: 'app:info',
+  checkUpdate: 'update:check',
+  applyUpdate: 'update:apply',
+  update: 'update:status',
 } as const;
 
 export interface SaveResult {
@@ -61,4 +88,9 @@ export interface Api {
   ready(): void;
   /** A ShowEvent is drawn and its images are loaded (used by the dev screenshot). */
   rendered(): void;
+  appInfo(): Promise<AppInfo>;
+  checkUpdate(): Promise<UpdateStatus>;
+  /** Restart into a downloaded update, or open the download page (portable). */
+  applyUpdate(): void;
+  onUpdate(cb: (s: UpdateStatus) => void): void;
 }

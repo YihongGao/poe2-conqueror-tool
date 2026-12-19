@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { CHANNEL, type Api, type ShowEvent } from '../shared/ipc';
+import { CHANNEL, type Api, type ShowEvent, type UpdateStatus } from '../shared/ipc';
 
 const api: Api = {
   onShow: (cb) => ipcRenderer.on(CHANNEL.show, (_e, ev: ShowEvent) => cb(ev)),
@@ -9,5 +9,9 @@ const api: Api = {
   saveSettings: (s) => ipcRenderer.invoke(CHANNEL.saveSettings, s),
   ready: () => ipcRenderer.send(CHANNEL.ready),
   rendered: () => ipcRenderer.send(CHANNEL.rendered),
+  appInfo: () => ipcRenderer.invoke(CHANNEL.appInfo),
+  checkUpdate: () => ipcRenderer.invoke(CHANNEL.checkUpdate),
+  applyUpdate: () => ipcRenderer.send(CHANNEL.applyUpdate),
+  onUpdate: (cb) => ipcRenderer.on(CHANNEL.update, (_e, s: UpdateStatus) => cb(s)),
 };
 contextBridge.exposeInMainWorld('api', api);

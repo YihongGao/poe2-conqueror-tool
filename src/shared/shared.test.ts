@@ -1,3 +1,4 @@
+import { updateLine } from './update';
 import { describe, expect, it } from 'vitest';
 import { BUFFS, TAGS, FACTIONS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
 import { parseRoster, type SavedRoster } from './roster';
@@ -130,5 +131,18 @@ describe('saved roster', () => {
   });
   it('gives older settings files the new defaults', () => {
     expect(parseSettings({ hotkey: 'Control+Shift+Q', myFaction: 'karui', excludeNeutral: true, language: 'tw' })).toMatchObject({ useRoster: true, splitStacks: true, myFaction: 'karui' });
+  });
+});
+
+describe('update line', () => {
+  it('offers one action that matches what the build can do', () => {
+    expect(updateLine({ state: 'ready', version: '0.2.0' })).toMatchObject({ action: 'restart', canCheck: false, version: '0.2.0' });
+    expect(updateLine({ state: 'available', version: '0.2.0' })).toMatchObject({ action: 'download', canCheck: true });
+    expect(updateLine({ state: 'downloading', version: '0.2.0' })).toMatchObject({ action: null, canCheck: false });
+  });
+
+  it('lets the player check again after an answer or a failure, but not during a check or in a dev run', () => {
+    for (const state of ['idle', 'latest', 'error'] as const) expect(updateLine({ state }).canCheck).toBe(true);
+    for (const state of ['checking', 'unsupported'] as const) expect(updateLine({ state }).canCheck).toBe(false);
   });
 });

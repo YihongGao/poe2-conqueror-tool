@@ -81,6 +81,22 @@ const tw = {
   'tray.autostart': '開機自動啟動',
   'tray.quit': '結束',
   'tray.update': '有新版本 v{version}，按此下載',
+  'tray.updateReady': 'v{version} 已下載，按此重新啟動並更新',
+
+  'settings.about': '版本',
+  'edition.installed': '安裝版',
+  'edition.portable': '免安裝版',
+  'edition.dev': '開發版',
+  'update.check': '檢查更新',
+  'update.checking': '正在檢查更新…',
+  'update.latest': '已是最新版本',
+  'update.downloading': '正在下載 v{version}…',
+  'update.ready': 'v{version} 已下載，結束程式時會自動安裝',
+  'update.available': '有新版本 v{version}',
+  'update.error': '檢查更新失敗，請確認網路後再試一次',
+  'update.unsupported': '開發版不檢查更新',
+  'update.restart': '立即重新啟動並更新',
+  'update.download': '前往下載',
   'tray.tooltip': 'PoE2 征服者助手　熱鍵 {hotkey}',
 
   // Engine vocabulary. Terms follow the zh-TW client's own mod text (不潔魔法、目眩、鼓舞、振奮、無形、虹吸).

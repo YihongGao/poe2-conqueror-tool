@@ -1,6 +1,8 @@
 import { FACTIONS, type Faction, type Lang } from '../core/types';
 import { acceleratorFromKey, ENABLED_LANGS, type Settings } from '../shared/settings';
+import type { AppInfo, UpdateStatus } from '../shared/ipc';
 import { t } from '../shared/strings';
+import { EDITION_KEY, updateLine } from '../shared/update';
 import { h } from './dom';
 
 export interface SettingsOpts {
@@ -8,6 +10,8 @@ export interface SettingsOpts {
   onSave: (s: Settings) => void;
   onCancel: () => void;
   error: string | null;
+  /** The version and update section, drawn above the buttons. */
+  about: HTMLElement | null;
 }
 
 export function renderSettings(o: SettingsOpts): HTMLElement {
@@ -56,7 +60,30 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
     h('label', { class: 'field check' }, useRoster, t(lang, 'option.useRoster')),
     h('label', { class: 'field check' }, split, t(lang, 'settings.splitStacks')),
     h('label', { class: 'field' }, t(lang, 'settings.language'), language),
+    o.about,
     o.error && h('div', { class: 'error' }, o.error),
     h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: o.onCancel }, t(lang, 'settings.cancel')), h('button', { class: 'btn primary', onclick: () => o.onSave(draft) }, t(lang, 'settings.save'))),
   );
+}
+
+/** The version line and the update check; `set` redraws it when the main process reports a new status. */
+export function renderAbout(lang: Lang, info: AppInfo, onCheck: () => void, onApply: () => void): { el: HTMLElement; set(s: UpdateStatus): void } {
+  const status = h('span', { class: 'update-status muted' });
+  const check = h('button', { class: 'btn', onclick: onCheck }, t(lang, 'update.check'));
+  const action = h('button', { class: 'btn primary', onclick: onApply });
+  const set = (s: UpdateStatus): void => {
+    const line = updateLine(s);
+    status.textContent = line.key ? t(lang, line.key, { version: line.version ?? '' }) : '';
+    check.disabled = !line.canCheck;
+    action.hidden = line.action === null;
+    if (line.action) action.textContent = t(lang, line.action === 'restart' ? 'update.restart' : 'update.download');
+  };
+  set(info.update);
+  const el = h(
+    'div',
+    { class: 'about' },
+    h('div', { class: 'field' }, h('span', {}, `${t(lang, 'settings.about')} v${info.version}（${t(lang, EDITION_KEY[info.edition])}）`), check),
+    h('div', { class: 'about-update' }, status, action),
+  );
+  return { el, set };
 }

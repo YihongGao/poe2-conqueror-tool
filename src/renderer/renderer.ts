@@ -2,12 +2,12 @@ import { computeCounterPlan } from '../core/engine';
 import { FACTIONS, type CounterPlan, type EnemyArmy, type Faction, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
 import { placePanel, type Size } from '../shared/geometry';
-import type { Api, ResultPayload, ShowEvent } from '../shared/ipc';
+import type { Api, AppInfo, ResultPayload, ShowEvent, UpdateStatus } from '../shared/ipc';
 import { DEFAULT_SETTINGS, type Settings } from '../shared/settings';
 import { t, type StringKey } from '../shared/strings';
 import { h } from './dom';
 import { clampCount, renderPicker } from './picker';
-import { renderSettings } from './settingsView';
+import { renderAbout, renderSettings } from './settingsView';
 import { renderBody, renderRoster } from './view';
 import { ownedMap, planOptions, type SavedRoster } from '../shared/roster';
 
@@ -33,6 +33,9 @@ let screen: Size = { width: window.innerWidth, height: window.innerHeight };
 let anchor: ResultPayload['panel'] = null;
 let timingText = '';
 let pickerSlot: number | null = null;
+let appInfo: AppInfo | null = null;
+/** Redraws the open settings panel's update line; null when the panel is closed. */
+let showUpdate: ((s: UpdateStatus) => void) | null = null;
 
 /** While the pointer is over a panel the window takes clicks; elsewhere they pass to the game. */
 function interactive(el: HTMLElement): HTMLElement {
@@ -164,6 +167,7 @@ function showRoster(r: SavedRoster): void {
 
 function showSettings(error: string | null): void {
   pickerSlot = null;
+  const about = appInfo && renderAbout(lang, appInfo, () => void api.checkUpdate(), () => api.applyUpdate());
   const panel = interactive(
     h(
       'main',
@@ -171,6 +175,7 @@ function showSettings(error: string | null): void {
       renderSettings({
         settings,
         error,
+        about: about?.el ?? null,
         onCancel: () => api.hide(),
         onSave: async (next) => {
           const res = await api.saveSettings(next);
@@ -184,12 +189,19 @@ function showSettings(error: string | null): void {
     ),
   );
   root.replaceChildren(panel);
+  showUpdate = about?.set ?? null;
   panel.style.left = `${Math.max(8, (screen.width - panel.offsetWidth) / 2)}px`;
   panel.style.top = `${Math.max(8, screen.height * 0.2)}px`;
 }
 
+api.onUpdate((s) => {
+  if (appInfo) appInfo = { ...appInfo, update: s };
+  showUpdate?.(s);
+});
+
 api.onShow(async (ev: ShowEvent) => {
   screen = { width: window.innerWidth, height: window.innerHeight };
+  showUpdate = null;
   if (ev.kind === 'message') showMessage(ev.key, ev.detail);
   else if (ev.kind === 'settings') showSettings(null);
   else if (ev.kind === 'roster') showRoster(ev.roster);
@@ -213,7 +225,8 @@ api.onShow(async (ev: ShowEvent) => {
 
 window.addEventListener('keydown', (e) => e.key === 'Escape' && api.hide());
 
-void api.getSettings().then((s) => {
+void Promise.all([api.getSettings(), api.appInfo()]).then(([s, info]) => {
+  appInfo = info;
   settings = s;
   lang = s.language;
   options = planOptions(s, roster);
