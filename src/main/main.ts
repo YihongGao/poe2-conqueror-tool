@@ -44,7 +44,8 @@ let rendererReady = false;
 let pending: ShowEvent | null = null;
 
 // Settings live under a fixed folder name, not the display name, so renaming the app keeps them.
-app.setPath('userData', path.join(app.getPath('appData'), 'poe2-conqueror-tool'));
+// A dev run gets its own folder, so it never touches the installed copy's settings.
+app.setPath('userData', path.join(app.getPath('appData'), app.isPackaged ? 'poe2-conqueror-tool' : 'poe2-conqueror-tool-dev'));
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
 } else {

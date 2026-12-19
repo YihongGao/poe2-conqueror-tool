@@ -1,5 +1,5 @@
 import { computeCounterPlan } from '../core/engine';
-import type { CounterPlan, EnemyArmy, Lang, PlanOptions, Troop, TroopTable } from '../core/types';
+import { FACTIONS, type CounterPlan, type EnemyArmy, type Faction, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
 import { placePanel, type Size } from '../shared/geometry';
 import type { Api, ResultPayload, ShowEvent } from '../shared/ipc';
@@ -52,6 +52,31 @@ function frame(title: string, ...children: (Node | null)[]): HTMLElement {
   );
 }
 
+/** My faction and the neutral filter, right in the result panel: a forgotten setting is one click away. */
+function optionBar(): HTMLElement {
+  const factions = ['all', ...FACTIONS.filter((f) => f !== 'none')] as (Faction | 'all')[];
+  const chip = (label: string, on: boolean, next: PlanOptions) =>
+    h('button', { class: `opt-chip${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => void applyOptions(next) }, label);
+  return h(
+    'div',
+    { class: 'opt-bar' },
+    h('span', { class: 'opt-label' }, t(lang, 'settings.faction')),
+    ...factions.map((f) => chip(t(lang, `faction.${f}`), options.myFaction === f, { ...options, myFaction: f })),
+    h('span', { class: 'opt-sep' }),
+    chip(`${options.excludeNeutral ? '✓ ' : ''}${t(lang, 'settings.excludeNeutral')}`, options.excludeNeutral, { ...options, excludeNeutral: !options.excludeNeutral }),
+  );
+}
+
+/** Re-plans the army on screen and keeps the choice for the next hotkey press. */
+async function applyOptions(next: PlanOptions): Promise<void> {
+  options = next;
+  recompute();
+  timingText = '';
+  render();
+  const res = await api.saveSettings({ ...settings, myFaction: next.myFaction, excludeNeutral: next.excludeNeutral });
+  settings = res.settings;
+}
+
 function recompute(): void {
   try {
     plan = computeCounterPlan(army, TROOPS, options);
@@ -79,7 +104,7 @@ function refreshBody(): void {
 
 function render(): void {
   bodyEl = makeBody();
-  const panel = frame(t(lang, 'header.title'), bodyEl);
+  const panel = frame(t(lang, 'header.title'), optionBar(), bodyEl);
   if (pickerSlot !== null) {
     const i = pickerSlot;
     panel.append(
