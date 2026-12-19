@@ -92,6 +92,10 @@ export function extractGlyphs(frame: Rgba, x: number, y: number, scale: number):
       spans.push(cur);
     }
   }
+  // The label box's light edge can slip into the crop when the grid is found a pixel off: a 1–2 px
+  // line at the crop's side, often broken. No digit is that narrow (even a 1 has a wide foot).
+  const isBoxEdge = (s: Span) => (s.x0 === 0 || s.x1 === tw - 1) && s.x1 - s.x0 + 1 <= Math.max(2, 2 * scale);
+  for (let k = spans.length - 1; k >= 0; k--) if (isBoxEdge(spans[k]!)) spans.splice(k, 1);
   const tallest = Math.max(0, ...spans.map((s) => s.y1 - s.y0 + 1));
   const digits = spans.filter((s) => s.y1 - s.y0 + 1 >= tallest * 0.6);
   if (digits.length === 0) return [];

@@ -92,6 +92,8 @@ function troopList(c: ViewCtx, title: string, items: ScoredTroop[], kind: 'good'
         : (kind === 'bad' ? it.warnings : it.reasons)
             .slice()
             .sort((a, b) => b.weight - a.weight)
+            // The engine can raise one key twice (the ranged warning scores both the tag and the trait); say it once.
+            .filter((n, i, all) => all.findIndex((m) => m.key === n.key) === i)
             .slice(0, 2)
             .map((n) => noteText(c.lang, kind === 'bad' ? 'warning' : 'reason', n.key, n.weight));
     box.append(

@@ -84,7 +84,7 @@ describe('strings', () => {
 describe('pipeline', () => {
   const frame = { width: 100, height: 100, data: new Uint8Array(0) };
   const deps = (panel: boolean) => ({
-    recognize: () => ({ panel: panel ? { x: 10, y: 20, width: 30, height: 40 } : null, army: [], slots: [{ confidence: 0.9 }, null] }),
+    recognize: () => ({ panel: panel ? { x: 10, y: 20, width: 30, height: 40 } : null, army: [], slots: [{ confidence: 0.9, score: 0.95, runnerUp: null, digits: { score: 0.9, margin: 0.3 } }, null] }),
     plan: () => null,
     now: () => 0,
   });

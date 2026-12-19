@@ -3,13 +3,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { computeCounterPlan } from '../core/engine';
 import { buildTemplates, recognizeArmy, type PortraitTemplates } from '../core/recognize';
-import type { EnemyArmy, PlanOptions, TroopTable } from '../core/types';
+import type { EnemyArmy, PlanOptions, Rgba, TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
 import { CHANNEL, type ShowEvent, type ResultPayload, type SaveResult } from '../shared/ipc';
 import { isValidHotkey, parseSettings, type Settings } from '../shared/settings';
 import { t } from '../shared/strings';
 import { captureGame, loadPng, toRgba } from './capture';
 import { analyze } from './pipeline';
+import { bgraToRgba } from '../shared/geometry';
 import { loadSettings, saveSettings } from './settingsStore';
 
 const TROOPS = (troopData as TroopTable).troops;
@@ -24,6 +25,10 @@ function devArg(name: string): string | undefined {
 const DEV_FRAME = devArg('--frame');
 const DEV_SHOT = devArg('--shot');
 const DEV_FIXTURE = devArg('--plan-fixture');
+/** Runs the real capture once at startup, as if the hotkey were pressed. */
+const DEV_CAPTURE = !app.isPackaged && process.argv.includes('--capture');
+/** Saves the captured frame as PNG, to check what the recognizer saw. */
+const DEV_SAVE_FRAME = devArg('--save-frame');
 
 let overlay: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -110,6 +115,12 @@ function msg(key: Parameters<typeof t>[1], display: Display): void {
   present({ kind: 'message', key }, display);
 }
 
+function saveFrame(frame: Rgba, file: string): void {
+  const bgra = Buffer.from(bgraToRgba(frame.data as Uint8Array, frame.width, frame.height).data);
+  writeFileSync(file, nativeImage.createFromBitmap(bgra, { width: frame.width, height: frame.height }).toPNG());
+  log('frame saved', { file, width: frame.width, height: frame.height });
+}
+
 async function onHotkey(): Promise<void> {
   if (visible) return hidePanel();
   const id = ++runId;
@@ -123,6 +134,8 @@ async function onHotkey(): Promise<void> {
     }
     const frame = DEV_FRAME ? loadPng(DEV_FRAME) : await captureGame(display);
     const captureMs = performance.now() - start;
+    log('captured', { ms: Math.round(captureMs), width: frame.width, height: frame.height });
+    if (DEV_SAVE_FRAME) saveFrame(frame, DEV_SAVE_FRAME);
     if (id !== runId) return;
     const ev = analyze(frame, captureMs, display.size, TROOPS, planOptions(), { recognize: (f) => recognizeArmy(f, templates!), plan: computeCounterPlan, now: () => performance.now() });
     if (ev.kind === 'result') log('timings', ev.result.timings);
@@ -252,7 +265,7 @@ app.whenReady().then(() => {
   ipcMain.on(CHANNEL.rendered, () => DEV_SHOT && void takeShot(DEV_SHOT));
 
   if (!registerHotkey(settings.hotkey)) log(`cannot register ${settings.hotkey}`);
-  if (DEV_FIXTURE || DEV_FRAME) void onHotkey();
+  if (DEV_FIXTURE || DEV_FRAME || DEV_CAPTURE) void onHotkey();
   void checkForUpdates();
 });
 

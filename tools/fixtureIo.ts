@@ -3,11 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { buildTemplates } from '../src/core/recognize';
-import type { TroopTable } from '../src/core/types';
+import type { EnemyArmy, TroopTable } from '../src/core/types';
 
 const root = process.cwd();
 export const readPng = (file: string) => PNG.sync.read(fs.readFileSync(file));
-export const screenshot = (n: number) => readPng(path.join(root, `fixtures/screenshots/army-${String(n).padStart(2, '0')}.png`));
+const SHOTS = path.join(root, 'fixtures/screenshots');
+const stem = (n: number) => path.join(SHOTS, `army-${String(n).padStart(2, '0')}`);
+export const screenshot = (n: number) => readPng(`${stem(n)}.png`);
+/** The numbers of every screenshot that has a truth file, ascending. */
+export const fixtureNumbers = (): number[] =>
+  fs.readdirSync(SHOTS).flatMap((f) => /^army-(\d+)\.json$/.exec(f)?.[1] ?? []).map(Number).sort((a, b) => a - b);
+export const truthArmy = (n: number) => (JSON.parse(fs.readFileSync(`${stem(n)}.json`, 'utf8')) as { army: EnemyArmy }).army;
 
 export function loadTable(): TroopTable {
   return JSON.parse(fs.readFileSync(path.join(root, 'data/troops.json'), 'utf8')) as TroopTable;

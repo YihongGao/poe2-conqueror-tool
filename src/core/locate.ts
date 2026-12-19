@@ -23,7 +23,17 @@ interface Line {
   y: number;
 }
 
-const isBorderRed = (r: number, g: number, b: number): boolean => r >= 90 && r - g >= 55 && r - b >= 55;
+interface Column extends Line {
+  /** Summed redness (r - max(g, b)) over the run. */
+  weight: number;
+}
+
+// Loose enough for a border blurred by resampling; the line position comes from the redness-weighted
+// centre of neighbouring columns (see mergeColumns), so a faint extra column does not shift it.
+const isBorderRed = (r: number, g: number, b: number): boolean => r >= 80 && r - g >= 45 && r - b >= 45;
+
+/** A run survives this many non-red pixels in a row, so a slightly resampled border (e.g. a 3841×2161 capture) still counts. */
+const MAX_GAP = 4;
 
 /** Vertical runs of border-red pixels whose length matches a cell frame's height. */
 function findLines(frame: Rgba, scale: number): Line[] {

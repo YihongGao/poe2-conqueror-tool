@@ -1,11 +1,10 @@
-import fs from 'node:fs';
+import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadTemplates, screenshot } from '../../tools/fixtureIo';
+import { fixtureNumbers, loadTemplates, screenshot, truthArmy } from '../../tools/fixtureIo';
 import { buildTemplates, recognizeArmy, type PortraitTemplates } from './recognize';
-import type { EnemyArmy } from './types';
 
-const FIXTURES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-const truth = (n: number) => JSON.parse(fs.readFileSync(`fixtures/screenshots/army-${String(n).padStart(2, '0')}.json`, 'utf8')) as { army: EnemyArmy };
+const FIXTURES = fixtureNumbers();
+const truth = (n: number) => ({ army: truthArmy(n) });
 
 let templates: PortraitTemplates;
 beforeAll(() => {
@@ -18,6 +17,21 @@ describe('recognizeArmy on real 4K screenshots', () => {
     expect(rec.panel).not.toBeNull();
     expect(rec.army).toEqual(truth(n).army);
     for (const s of rec.slots) expect(s!.confidence).toBeGreaterThan(0.9);
+  });
+
+  // At 210% display scaling Electron reports 1829×1029 DIP, and a capture sized from it comes out
+  // 3841×2161: the frame is resampled by one pixel, which blurs the 2 px cell borders.
+  it.each([
+    [1, 3841, 2161],
+    [8, 3839, 2159],
+  ])('army-%i resampled to %i×%i still matches its truth file', async (n, width, height) => {
+    const src = screenshot(n);
+    const { data, info } = await sharp(Buffer.from(src.data), { raw: { width: src.width, height: src.height, channels: 4 } })
+      .resize(width, height, { kernel: 'lanczos3' })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const rec = recognizeArmy({ width: info.width, height: info.height, data }, templates);
+    expect(rec.army).toEqual(truth(n).army);
   });
 
   it('separates right portraits from wrong ones by a wide margin', () => {

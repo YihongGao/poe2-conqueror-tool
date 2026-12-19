@@ -5,7 +5,7 @@ import { cpSync, mkdirSync } from 'node:fs';
 const common = { bundle: true, sourcemap: true, logLevel: 'info' };
 
 await Promise.all([
-  build({ ...common, entryPoints: ['src/main/main.ts', 'src/main/preload.ts'], outdir: 'dist', platform: 'node', format: 'cjs', external: ['electron'] }),
+  build({ ...common, entryPoints: ['src/main/main.ts', 'src/main/preload.ts'], outdir: 'dist', platform: 'node', format: 'cjs', external: ['electron', 'koffi'] }),
   build({ ...common, entryPoints: ['src/renderer/renderer.ts'], outdir: 'dist/renderer', platform: 'browser', format: 'iife' }),
 ]);
 

@@ -1,12 +1,11 @@
 // npm run calibrate: portrait match statistics over the fixtures (best score of correct troops vs the best wrong one).
-import fs from 'node:fs';
 import { recognizeArmy } from '../src/core/recognize';
-import { loadTemplates, screenshot } from './fixtureIo';
+import { fixtureNumbers, loadTemplates, screenshot, truthArmy } from './fixtureIo';
 
 const templates = loadTemplates();
 let minCorrect = 1, maxWrong = -1, minMargin = 1, wrong = 0, n = 0, minConf = 1;
-for (let f = 1; f <= 9; f++) {
-  const truth = JSON.parse(fs.readFileSync(`fixtures/screenshots/army-0${f}.json`, 'utf8')) as { army: { troopId: string }[] };
+for (const f of fixtureNumbers()) {
+  const truth = { army: truthArmy(f) };
   const rec = recognizeArmy(screenshot(f), templates);
   rec.slots.forEach((s, i) => {
     if (!s) return;

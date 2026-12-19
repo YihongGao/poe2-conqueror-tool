@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { centreUnit, extractGlyphs, GLYPH_H, GLYPH_W, type DigitTemplates } from '../src/core/digits';
 import { cellRect, locateGrid } from '../src/core/locate';
-import { screenshot } from './fixtureIo';
+import { fixtureNumbers, screenshot, truthArmy } from './fixtureIo';
 
 interface Sample {
   fixture: number;
@@ -13,13 +13,12 @@ interface Sample {
 }
 
 const samples: Sample[] = [];
-const FIXTURES = 9;
-for (let n = 1; n <= FIXTURES; n++) {
+for (const n of fixtureNumbers()) {
   const frame = screenshot(n);
   const grid = locateGrid(frame);
   if (!grid) throw new Error(`army-${n}: grid not found`);
-  const truth = JSON.parse(fs.readFileSync(`fixtures/screenshots/army-${String(n).padStart(2, '0')}.json`, 'utf8')) as { army: { count: number }[] };
-  truth.army.forEach((slot, s) => {
+  truthArmy(n).forEach((slot, s) => {
+    if (!slot) return; // an empty cell has no count label
     const r = cellRect(grid, s);
     const glyphs = extractGlyphs(frame, r.x, r.y, grid.scale);
     const digits = String(slot.count);
@@ -41,7 +40,7 @@ function means(exclude: number | null): number[][] {
 let wrong = 0;
 let minMargin = 1;
 let minScore = 1;
-for (let n = 1; n <= FIXTURES; n++) {
+for (const n of fixtureNumbers()) {
   const t: DigitTemplates = { vectors: means(n).map(centreUnit) };
   for (const s of samples.filter((x) => x.fixture === n)) {
     const v = centreUnit(s.feature);
