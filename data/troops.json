@@ -1,0 +1,2727 @@
+{
+  "source": "poe2db.tw 2026-12-19",
+  "troops": [
+    {
+      "id": "azak_spearfighter",
+      "portrait": "Neutral-SavageSpear",
+      "faction": "none",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [
+        "gargantuan"
+      ],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 611,
+      "damage": 57,
+      "cost": 175,
+      "name": {
+        "tw": "阿札克長矛鬥士",
+        "cn": "阿扎卡战矛斗士",
+        "en": "Azak Spearfighter"
+      },
+      "mods": {
+        "tw": [
+          "對巨型部隊造成 100% 更多傷害"
+        ],
+        "cn": [
+          "对巨型单位造成的伤害总增 100%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Gargantuan"
+        ]
+      }
+    },
+    {
+      "id": "azak_throatcutter",
+      "portrait": "Neutral-SavageDagger",
+      "faction": "none",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 3,
+      "life": 336,
+      "damage": 27,
+      "cost": 75,
+      "name": {
+        "tw": "阿札克割喉者",
+        "cn": "阿扎卡割裂者",
+        "en": "Azak Throatcutter"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "azak_mauler",
+      "portrait": "Neutral-SavageGiant",
+      "faction": "none",
+      "tags": [
+        "human",
+        "gargantuan",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 11,
+      "life": 1360,
+      "damage": 95,
+      "cost": 275,
+      "name": {
+        "tw": "阿札克重錘手",
+        "cn": "阿扎卡重殴者",
+        "en": "Azak Mauler"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "azak_shaman",
+      "portrait": "Neutral-SavageShaman",
+      "faction": "none",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [
+        "adj_fire"
+      ],
+      "power": 7,
+      "life": 184,
+      "damage": 21,
+      "cost": 175,
+      "name": {
+        "tw": "阿札克薩滿",
+        "cn": "阿扎卡萨满",
+        "en": "Azak Shaman"
+      },
+      "mods": {
+        "tw": [
+          "以火焰傷害強化相鄰的近戰部隊"
+        ],
+        "cn": [
+          "使相邻近战部队获得火焰伤害"
+        ],
+        "en": [
+          "Empowers Adjacent Melee Troops with Fire Damage"
+        ]
+      }
+    },
+    {
+      "id": "elephant_tortoise",
+      "portrait": "Neutral-Rhino",
+      "faction": "none",
+      "tags": [
+        "beast",
+        "gargantuan",
+        "melee"
+      ],
+      "counters": [
+        "lightweight"
+      ],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 32,
+      "life": 3392,
+      "damage": 120,
+      "cost": 800,
+      "name": {
+        "tw": "象龜",
+        "cn": "犀甲陆象",
+        "en": "Elephant Tortoise"
+      },
+      "mods": {
+        "tw": [
+          "對輕型部隊造成 100% 更多傷害"
+        ],
+        "cn": [
+          "对轻型单位造成的伤害总增 100%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Lightweight"
+        ]
+      }
+    },
+    {
+      "id": "quadrilla",
+      "portrait": "Neutral-Quadrilla",
+      "faction": "none",
+      "tags": [
+        "beast",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_block"
+      ],
+      "buffs": [],
+      "power": 10,
+      "life": 816,
+      "damage": 87,
+      "cost": 250,
+      "name": {
+        "tw": "四手巨獸",
+        "cn": "四臂猿",
+        "en": "Quadrilla"
+      },
+      "mods": {
+        "tw": [
+          "相鄰的敵方部隊無法格擋傷害"
+        ],
+        "cn": [
+          "相邻敌方部队无法格挡伤害"
+        ],
+        "en": [
+          "Adjacent Enemy Troops cannot Block Damage"
+        ]
+      }
+    },
+    {
+      "id": "lost_men_brute",
+      "portrait": "Neutral-BoneCultistShield",
+      "faction": "none",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 789,
+      "damage": 38,
+      "cost": 150,
+      "name": {
+        "tw": "迷失巨獸",
+        "cn": "失落之民蛮兵",
+        "en": "Lost Men Brute"
+      },
+      "mods": {
+        "tw": [
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "lost_men_zealot",
+      "portrait": "Neutral-BoneCultistZealot",
+      "faction": "none",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_unholy",
+        "dmg_lightning"
+      ],
+      "buffs": [
+        "adj_lightning"
+      ],
+      "power": 7,
+      "life": 184,
+      "damage": 14,
+      "cost": 175,
+      "name": {
+        "tw": "迷失狂熱者",
+        "cn": "失落之民狂热者",
+        "en": "Lost Men Zealot"
+      },
+      "mods": {
+        "tw": [
+          "使用不潔魔法",
+          "以閃電傷害強化相鄰的近戰部隊",
+          "對閃電脆弱的部隊造成 100% 更多傷害。\n對具有閃電抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "使用不洁魔法",
+          "使相邻近战部队获得闪电伤害",
+          "对易受闪电伤害的部队造成的伤害总增 100%。\n对闪电伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Uses Unholy Magic",
+          "Empowers Adjacent Melee Troops with Lightning Damage",
+          "Deals 100% more Damage to Troops Vulnerable to Lightning.\nDeals 50% less Damage to Troops Resistant to Lightning"
+        ]
+      }
+    },
+    {
+      "id": "drudge_osseodon",
+      "portrait": "Neutral-BoneCultistBeast",
+      "faction": "none",
+      "tags": [
+        "beast",
+        "gargantuan",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 12,
+      "life": 2368,
+      "damage": 76,
+      "cost": 300,
+      "name": {
+        "tw": "歐席頓苦工",
+        "cn": "骸骨苦兽",
+        "en": "Drudge Osseodon"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "wardrum_kin",
+      "portrait": "Neutral-GoblinDrummer",
+      "faction": "none",
+      "tags": [
+        "lightweight",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [
+        "aligned_inspire"
+      ],
+      "power": 9,
+      "life": 144,
+      "damage": 8,
+      "cost": 225,
+      "name": {
+        "tw": "戰鼓族裔",
+        "cn": "战鼓族民",
+        "en": "Wardrum Kin"
+      },
+      "mods": {
+        "tw": [
+          "與此部隊對齊的友軍受到鼓舞"
+        ],
+        "cn": [
+          "与该部队对齐的友方部队获得鼓舞"
+        ],
+        "en": [
+          "Aligned Allied Troops are Inspired"
+        ]
+      }
+    },
+    {
+      "id": "shaman_kin",
+      "portrait": "Neutral-GoblinShaman",
+      "faction": "none",
+      "tags": [
+        "lightweight",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_lightning"
+      ],
+      "buffs": [],
+      "power": 5,
+      "life": 128,
+      "damage": 13,
+      "cost": 125,
+      "name": {
+        "tw": "巫者族裔",
+        "cn": "萨满族民",
+        "en": "Shaman Kin"
+      },
+      "mods": {
+        "tw": [
+          "對閃電脆弱的部隊造成 100% 更多傷害。\n對具有閃電抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "对易受闪电伤害的部队造成的伤害总增 100%。\n对闪电伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Lightning.\nDeals 50% less Damage to Troops Resistant to Lightning"
+        ]
+      }
+    },
+    {
+      "id": "feral_kin",
+      "portrait": "Neutral-GoblinStabber3",
+      "faction": "none",
+      "tags": [
+        "lightweight",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "double_hit"
+      ],
+      "buffs": [],
+      "power": 2,
+      "life": 288,
+      "damage": 8,
+      "cost": 50,
+      "name": {
+        "tw": "野性族裔",
+        "cn": "狂野族民",
+        "en": "Feral Kin"
+      },
+      "mods": {
+        "tw": [
+          "造成兩次傷害"
+        ],
+        "cn": [
+          "造成 2 次伤害"
+        ],
+        "en": [
+          "Deals Damage twice"
+        ]
+      }
+    },
+    {
+      "id": "subdued_behemoth",
+      "portrait": "Neutral-GoblinBeast",
+      "faction": "none",
+      "tags": [
+        "beast",
+        "gargantuan",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 18,
+      "life": 1216,
+      "damage": 37,
+      "cost": 450,
+      "name": {
+        "tw": "遭制服的巨靈",
+        "cn": "臣服的巨兽",
+        "en": "Subdued Behemoth"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "gargoyle_demon",
+      "portrait": "Neutral-Gargoyle",
+      "faction": "none",
+      "tags": [
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "phys_res",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 8,
+      "life": 825,
+      "damage": 42,
+      "cost": 200,
+      "name": {
+        "tw": "石像惡魔",
+        "cn": "石像鬼魔",
+        "en": "Gargoyle Demon"
+      },
+      "mods": {
+        "tw": [
+          "承受 50% 更少物理傷害",
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "受到的物理伤害总降 50%",
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "50% less Physical Damage Taken",
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "spined_necromancer",
+      "portrait": "Neutral-SpinedNecromancer",
+      "faction": "none",
+      "tags": [
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_unholy"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 672,
+      "damage": 54,
+      "cost": 150,
+      "name": {
+        "tw": "刺脊死靈法師",
+        "cn": "刺脊死灵师",
+        "en": "Spined Necromancer"
+      },
+      "mods": {
+        "tw": [
+          "使用不潔魔法"
+        ],
+        "cn": [
+          "使用不洁魔法"
+        ],
+        "en": [
+          "Uses Unholy Magic"
+        ]
+      }
+    },
+    {
+      "id": "gemling_sniper",
+      "portrait": "Neutral-GemlingArcher",
+      "faction": "none",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 9,
+      "life": 144,
+      "damage": 18,
+      "cost": 225,
+      "name": {
+        "tw": "古靈狙擊手",
+        "cn": "古灵狙击手",
+        "en": "Gemling Sniper"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "gemling_shieldbearer",
+      "portrait": "Neutral-GemlingShield",
+      "faction": "none",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 11,
+      "life": 2038,
+      "damage": 42,
+      "cost": 275,
+      "name": {
+        "tw": "古靈持盾者",
+        "cn": "古灵盾卫",
+        "en": "Gemling Shieldbearer"
+      },
+      "mods": {
+        "tw": [
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "faithful_archer",
+      "portrait": "TwilightOrder-Archer",
+      "faction": "none",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 9,
+      "life": 144,
+      "damage": 24,
+      "cost": null,
+      "name": {
+        "tw": "忠誠的弓箭手",
+        "cn": "忠信弓手",
+        "en": "Faithful Archer"
+      },
+      "mods": {
+        "tw": [
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "righteous_axewielder",
+      "portrait": "TwilightOrder-Axe",
+      "faction": "none",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 9,
+      "life": 672,
+      "damage": 61,
+      "cost": null,
+      "name": {
+        "tw": "正義的執斧者",
+        "cn": "正义斧卫",
+        "en": "Righteous Axewielder"
+      },
+      "mods": {
+        "tw": [
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "twilight_order_priest",
+      "portrait": "TwilightOrder-Cleric",
+      "faction": "none",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 1168,
+      "damage": 17,
+      "cost": null,
+      "name": {
+        "tw": "黎明教團祭司",
+        "cn": "暮光会祭司",
+        "en": "Twilight Order Priest"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "twilight_order_officer",
+      "portrait": "TwilightOrder-Officer",
+      "faction": "none",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [
+        "adj_endurance"
+      ],
+      "power": 8,
+      "life": 736,
+      "damage": 52,
+      "cost": null,
+      "name": {
+        "tw": "黎明教團軍官",
+        "cn": "暮光会元老",
+        "en": "Twilight Order Officer"
+      },
+      "mods": {
+        "tw": [
+          "相鄰的友軍擁有耐力"
+        ],
+        "cn": [
+          "相邻友方部队获得耐力"
+        ],
+        "en": [
+          "Adjacent Allied Troops have Endurance"
+        ]
+      }
+    },
+    {
+      "id": "twilight_order_soldier",
+      "portrait": "TwilightOrder-Soldier",
+      "faction": "none",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 533,
+      "damage": 50,
+      "cost": null,
+      "name": {
+        "tw": "黎明教團士兵",
+        "cn": "暮光会士兵",
+        "en": "Twilight Order Soldier"
+      },
+      "mods": {
+        "tw": [
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "ezomyte_soldier",
+      "portrait": "Ezomyte-GuardSword",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 4,
+      "life": 512,
+      "damage": 26,
+      "cost": 100,
+      "name": {
+        "tw": "艾茲麥士兵",
+        "cn": "艾兹麦士兵",
+        "en": "Ezomyte Soldier"
+      },
+      "mods": {
+        "tw": [
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "ezomyte_champion",
+      "portrait": "Ezomyte-GuardSwordUpgrade",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 8,
+      "life": 1024,
+      "damage": 52,
+      "cost": null,
+      "name": {
+        "tw": "艾茲麥冠軍",
+        "cn": "艾兹麦勇士",
+        "en": "Ezomyte Champion"
+      },
+      "mods": {
+        "tw": [
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "ezomyte_sharpshooter",
+      "portrait": "Ezomyte-GuardArcher",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 4,
+      "life": 160,
+      "damage": 10,
+      "cost": 100,
+      "name": {
+        "tw": "艾茲麥神射手",
+        "cn": "艾兹麦神射手",
+        "en": "Ezomyte Sharpshooter"
+      },
+      "mods": {
+        "tw": [
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "hedge_knight",
+      "portrait": "Ezomyte-Knight",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [
+        "undead"
+      ],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 8,
+      "life": 608,
+      "damage": 54,
+      "cost": 200,
+      "name": {
+        "tw": "流浪騎士",
+        "cn": "流浪骑士",
+        "en": "Hedge Knight"
+      },
+      "mods": {
+        "tw": [
+          "對不死生物造成 100% 更多傷害"
+        ],
+        "cn": [
+          "对亡灵造成的伤害总增 100%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Undead"
+        ]
+      }
+    },
+    {
+      "id": "royal_knight",
+      "portrait": "Ezomyte-KnightUpgrade",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [
+        "undead"
+      ],
+      "traits": [
+        "dmg_phys",
+        "immune_unholy"
+      ],
+      "buffs": [],
+      "power": 12,
+      "life": 912,
+      "damage": 73,
+      "cost": null,
+      "name": {
+        "tw": "皇家騎士",
+        "cn": "皇家骑士",
+        "en": "Royal Knight"
+      },
+      "mods": {
+        "tw": [
+          "對不死生物造成 100% 更多傷害",
+          "不會受到不潔魔法的傷害"
+        ],
+        "cn": [
+          "对亡灵造成的伤害总增 100%",
+          "不会受到不洁魔法造成的伤害"
+        ],
+        "en": [
+          "Deals 100% more Damage to Undead",
+          "Takes no damage from Unholy Magic"
+        ]
+      }
+    },
+    {
+      "id": "ezomyte_longbowman",
+      "portrait": "Ezomyte-GuardArcherUpgrade",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_fire",
+        "snipe_back"
+      ],
+      "buffs": [],
+      "power": 9,
+      "life": 144,
+      "damage": 12,
+      "cost": null,
+      "name": {
+        "tw": "艾茲麥長弓兵",
+        "cn": "艾兹麦长弓手",
+        "en": "Ezomyte Longbowman"
+      },
+      "mods": {
+        "tw": [
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害",
+          "以距離較遠的敵方部隊為目標"
+        ],
+        "cn": [
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%",
+          "以远处的敌方部队为目标"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire",
+          "Targets distant Enemy Troops"
+        ]
+      }
+    },
+    {
+      "id": "cultist_archer",
+      "portrait": "Ezomyte-PictBow",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "lightweight",
+        "ranged"
+      ],
+      "counters": [
+        "beast"
+      ],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 64,
+      "damage": 19,
+      "cost": 175,
+      "name": {
+        "tw": "邪教射手",
+        "cn": "密教射手",
+        "en": "Cultist Archer"
+      },
+      "mods": {
+        "tw": [
+          "對野獸造成 100% 更多傷害"
+        ],
+        "cn": [
+          "对野兽造成的伤害总增 100%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Beasts"
+        ]
+      }
+    },
+    {
+      "id": "ezomyte_cleaver",
+      "portrait": "Ezomyte-MercenaryAxe",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 736,
+      "damage": 52,
+      "cost": 150,
+      "name": {
+        "tw": "艾茲麥砍殺者",
+        "cn": "艾兹麦劈砍者",
+        "en": "Ezomyte Cleaver"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "adventurer",
+      "portrait": "Ezomyte-MercenaryAxeUpgrade",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [
+        "adj_endurance"
+      ],
+      "power": 9,
+      "life": 1208,
+      "damage": 56,
+      "cost": null,
+      "name": {
+        "tw": "冒險者",
+        "cn": "冒险者",
+        "en": "Adventurer"
+      },
+      "mods": {
+        "tw": [
+          "相鄰的友軍擁有耐力"
+        ],
+        "cn": [
+          "相邻友方部队获得耐力"
+        ],
+        "en": [
+          "Adjacent Allied Troops have Endurance"
+        ]
+      }
+    },
+    {
+      "id": "iron_thaumaturgist",
+      "portrait": "Ezomyte-FireMage",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 8,
+      "life": 176,
+      "damage": 21,
+      "cost": 200,
+      "name": {
+        "tw": "鐵之大奇術師",
+        "cn": "钢铁奇术师",
+        "en": "Iron Thaumaturgist"
+      },
+      "mods": {
+        "tw": [
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "iron_pyromancer",
+      "portrait": "Ezomyte-FireMageUpgrade",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 13,
+      "life": 298,
+      "damage": 33,
+      "cost": null,
+      "name": {
+        "tw": "鐵之獄火師",
+        "cn": "钢铁狱术师",
+        "en": "Iron Pyromancer"
+      },
+      "mods": {
+        "tw": [
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "seraph_of_blind_devotion",
+      "portrait": "Ezomyte-Angel",
+      "faction": "ezomyte",
+      "tags": [
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [
+        "adj_endurance"
+      ],
+      "power": 40,
+      "life": 9000,
+      "damage": 200,
+      "cost": 1000,
+      "name": {
+        "tw": "盲信六翼天使",
+        "cn": "盲信炽天使",
+        "en": "Seraph of Blind Devotion"
+      },
+      "mods": {
+        "tw": [
+          "相鄰的友軍擁有耐力"
+        ],
+        "cn": [
+          "相邻友方部队获得耐力"
+        ],
+        "en": [
+          "Adjacent Allied Troops have Endurance"
+        ]
+      }
+    },
+    {
+      "id": "skeleton_spriggan",
+      "portrait": "Ezomyte-TwigMonster",
+      "faction": "ezomyte",
+      "tags": [
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 192,
+      "damage": 23,
+      "cost": 150,
+      "name": {
+        "tw": "骷髏保衛者",
+        "cn": "树精魔侍",
+        "en": "Skeleton Spriggan"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "druidic_spriggans",
+      "portrait": "Ezomyte-SeidrOracle",
+      "faction": "ezomyte",
+      "tags": [
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 9,
+      "life": 192,
+      "damage": 35,
+      "cost": null,
+      "name": {
+        "tw": "德魯伊保衛者",
+        "cn": "德鲁伊树精",
+        "en": "Druidic Spriggans"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "cultist_witch",
+      "portrait": "Ezomyte-PictShaman",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 96,
+      "damage": 24,
+      "cost": 150,
+      "name": {
+        "tw": "邪教女巫",
+        "cn": "密教女巫",
+        "en": "Cultist Witch"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "cultist_soothsayer",
+      "portrait": "Ezomyte-PictShamanUpgrade",
+      "faction": "ezomyte",
+      "tags": [
+        "human",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [
+        "front_invigorate"
+      ],
+      "power": 10,
+      "life": 128,
+      "damage": 32,
+      "cost": null,
+      "name": {
+        "tw": "邪教占卜師",
+        "cn": "密教占卜师",
+        "en": "Cultist Soothsayer"
+      },
+      "mods": {
+        "tw": [
+          "前方的友軍受到振奮"
+        ],
+        "cn": [
+          "前方友方部队获得振奋"
+        ],
+        "en": [
+          "Allied Troops in front are Invigorated"
+        ]
+      }
+    },
+    {
+      "id": "faridun_spearwoman",
+      "portrait": "Maraketh-FaridunSpearwoman",
+      "faction": "maraketh",
+      "tags": [
+        "human",
+        "lightweight",
+        "melee"
+      ],
+      "counters": [
+        "beast"
+      ],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 5,
+      "life": 464,
+      "damage": 32,
+      "cost": 125,
+      "name": {
+        "tw": "法里登長矛女士",
+        "cn": "法里顿女矛兵",
+        "en": "Faridun Spearwoman"
+      },
+      "mods": {
+        "tw": [
+          "對野獸造成 100% 更多傷害"
+        ],
+        "cn": [
+          "对野兽造成的伤害总增 100%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Beasts"
+        ]
+      }
+    },
+    {
+      "id": "faridun_javelineer",
+      "portrait": "Maraketh-FaridunJavelineer",
+      "faction": "maraketh",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "reach"
+      ],
+      "buffs": [],
+      "power": 5,
+      "life": 464,
+      "damage": 24,
+      "cost": 125,
+      "name": {
+        "tw": "法里登標槍士",
+        "cn": "法里顿标枪手",
+        "en": "Faridun Javelineer"
+      },
+      "mods": {
+        "tw": [
+          "射程有限，但視為近戰"
+        ],
+        "cn": [
+          "射程有限，但视为近战"
+        ],
+        "en": [
+          "Limited range but counts as Melee"
+        ]
+      }
+    },
+    {
+      "id": "faridun_impaler",
+      "portrait": "Maraketh-FaridunImpaler",
+      "faction": "maraketh",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_lightning"
+      ],
+      "buffs": [],
+      "power": 11,
+      "life": 752,
+      "damage": 76,
+      "cost": null,
+      "name": {
+        "tw": "法里登穿刺者",
+        "cn": "法里顿穿刺者",
+        "en": "Faridun Impaler"
+      },
+      "mods": {
+        "tw": [
+          "對閃電脆弱的部隊造成 100% 更多傷害。\n對具有閃電抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "对易受闪电伤害的部队造成的伤害总增 100%。\n对闪电伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Lightning.\nDeals 50% less Damage to Troops Resistant to Lightning"
+        ]
+      }
+    },
+    {
+      "id": "faridun_heavy_infantry",
+      "portrait": "Maraketh-FaridunHeavyInfantry",
+      "faction": "maraketh",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 1163,
+      "damage": 33,
+      "cost": null,
+      "name": {
+        "tw": "法里登重步兵",
+        "cn": "法里顿重装步兵",
+        "en": "Faridun Heavy Infantry"
+      },
+      "mods": {
+        "tw": [
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "faridun_swordsman",
+      "portrait": "Maraketh-FaridunSwordsman",
+      "faction": "maraketh",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "double_hit"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 352,
+      "damage": 32,
+      "cost": 150,
+      "name": {
+        "tw": "法里登劍士",
+        "cn": "法里顿剑士",
+        "en": "Faridun Swordsman"
+      },
+      "mods": {
+        "tw": [
+          "造成兩次傷害"
+        ],
+        "cn": [
+          "造成 2 次伤害"
+        ],
+        "en": [
+          "Deals Damage twice"
+        ]
+      }
+    },
+    {
+      "id": "faridun_butcher",
+      "portrait": "Maraketh-FaridunButcher",
+      "faction": "maraketh",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [
+        "human"
+      ],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 13,
+      "life": 400,
+      "damage": 100,
+      "cost": null,
+      "name": {
+        "tw": "法里登屠斧",
+        "cn": "法里顿屠夫",
+        "en": "Faridun Butcher"
+      },
+      "mods": {
+        "tw": [
+          "對人類造成 100% 更多傷害"
+        ],
+        "cn": [
+          "对人类造成的伤害总增 100%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Humans"
+        ]
+      }
+    },
+    {
+      "id": "faridun_corpse_strider",
+      "portrait": "Maraketh-FaridunCorpseStrider",
+      "faction": "maraketh",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_lightning",
+        "reach"
+      ],
+      "buffs": [],
+      "power": 21,
+      "life": 2448,
+      "damage": 62,
+      "cost": null,
+      "name": {
+        "tw": "法里登行屍者",
+        "cn": "法里顿灵柩行者",
+        "en": "Faridun Corpse Strider"
+      },
+      "mods": {
+        "tw": [
+          "對閃電脆弱的部隊造成 100% 更多傷害。\n對具有閃電抗性的部隊造成 50% 更少傷害",
+          "射程有限，但視為近戰"
+        ],
+        "cn": [
+          "对易受闪电伤害的部队造成的伤害总增 100%。\n对闪电伤害有抗性的部队造成的伤害总降 50%",
+          "射程有限，但视为近战"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Lightning.\nDeals 50% less Damage to Troops Resistant to Lightning",
+          "Limited range but counts as Melee"
+        ]
+      }
+    },
+    {
+      "id": "faridun_tormentor",
+      "portrait": "Maraketh-FaridunPlaguebringer",
+      "faction": "maraketh",
+      "tags": [
+        "undead",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "daze_distant",
+        "dmg_unholy"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 80,
+      "damage": 10,
+      "cost": 175,
+      "name": {
+        "tw": "法里登折磨者",
+        "cn": "法里顿折磨者",
+        "en": "Faridun Tormentor"
+      },
+      "mods": {
+        "tw": [
+          "使距離較遠的敵方部隊目眩，使其無法行動",
+          "使用不潔魔法"
+        ],
+        "cn": [
+          "使远处的敌方部队陷入恍惚，无法行动",
+          "使用不洁魔法"
+        ],
+        "en": [
+          "Dazes distant Enemy Troops, preventing them from taking actions",
+          "Uses Unholy Magic"
+        ]
+      }
+    },
+    {
+      "id": "faridun_plaguebringer",
+      "portrait": "Maraketh-FaridunPlaguebringerUpgrade",
+      "faction": "maraketh",
+      "tags": [
+        "undead",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "daze_distant",
+        "dmg_unholy"
+      ],
+      "buffs": [],
+      "power": 11,
+      "life": 144,
+      "damage": 18,
+      "cost": null,
+      "name": {
+        "tw": "法里登疫源",
+        "cn": "法里顿灾疫使",
+        "en": "Faridun Plaguebringer"
+      },
+      "mods": {
+        "tw": [
+          "使距離較遠的敵方部隊目眩，使其無法行動",
+          "使用不潔魔法"
+        ],
+        "cn": [
+          "使远处的敌方部队陷入恍惚，无法行动",
+          "使用不洁魔法"
+        ],
+        "en": [
+          "Dazes distant Enemy Troops, preventing them from taking actions",
+          "Uses Unholy Magic"
+        ]
+      }
+    },
+    {
+      "id": "serpent_clan",
+      "portrait": "Maraketh-SerpentClan",
+      "faction": "maraketh",
+      "tags": [
+        "beast",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "daze_close"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 704,
+      "damage": 28,
+      "cost": 150,
+      "name": {
+        "tw": "蝮蛇部落",
+        "cn": "毒蛇部族",
+        "en": "Serpent Clan"
+      },
+      "mods": {
+        "tw": [
+          "使距離較近的敵方部隊目眩，使其無法行動"
+        ],
+        "cn": [
+          "使近处的敌方部队陷入恍惚，无法行动"
+        ],
+        "en": [
+          "Dazes close Enemy Troops, preventing them from taking actions"
+        ]
+      }
+    },
+    {
+      "id": "bewitching_serpent",
+      "portrait": "Maraketh-BewitchingSerpent",
+      "faction": "maraketh",
+      "tags": [
+        "beast",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "daze_close"
+      ],
+      "buffs": [],
+      "power": 11,
+      "life": 1360,
+      "damage": 70,
+      "cost": null,
+      "name": {
+        "tw": "迷人蝮蛇",
+        "cn": "蛊惑巨蛇",
+        "en": "Bewitching Serpent"
+      },
+      "mods": {
+        "tw": [
+          "使距離較近的敵方部隊目眩，使其無法行動"
+        ],
+        "cn": [
+          "使近处的敌方部队陷入恍惚，无法行动"
+        ],
+        "en": [
+          "Dazes close Enemy Troops, preventing them from taking actions"
+        ]
+      }
+    },
+    {
+      "id": "chained_chimera",
+      "portrait": "Maraketh-ChainedChimera",
+      "faction": "maraketh",
+      "tags": [
+        "beast",
+        "gargantuan",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_fire",
+        "double_hit"
+      ],
+      "buffs": [],
+      "power": 31,
+      "life": 4912,
+      "damage": 78,
+      "cost": 775,
+      "name": {
+        "tw": "纏鏈龍蜥",
+        "cn": "锁链奇美拉",
+        "en": "Chained Chimera"
+      },
+      "mods": {
+        "tw": [
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害",
+          "造成兩次傷害"
+        ],
+        "cn": [
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%",
+          "造成 2 次伤害"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire",
+          "Deals Damage twice"
+        ]
+      }
+    },
+    {
+      "id": "tasalio_trawler",
+      "portrait": "Karui-TasalioTrawler",
+      "faction": "karui",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [
+        "beast"
+      ],
+      "traits": [
+        "dmg_cold"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 592,
+      "damage": 46,
+      "cost": 175,
+      "name": {
+        "tw": "塔薩里奧拖網者",
+        "cn": "塔萨里奥拖捕者",
+        "en": "Tasalio Trawler"
+      },
+      "mods": {
+        "tw": [
+          "對冰冷脆弱的部隊造成 100% 更多傷害。\n對具有冰冷抗性的部隊造成 50% 更少傷害",
+          "對野獸造成 100% 更多傷害"
+        ],
+        "cn": [
+          "对易受冰霜伤害的部队造成的伤害总增 100%。\n对冰霜伤害有抗性的部队造成的伤害总降 50%",
+          "对野兽造成的伤害总增 100%"
+        ],
+        "en": [
+          "Deals 100% more Damage to Troops Vulnerable to Cold.\nDeals 50% less Damage to Troops Resistant to Cold",
+          "Deals 100% more Damage to Beasts"
+        ]
+      }
+    },
+    {
+      "id": "honoured_warmaster",
+      "portrait": "Karui-HonouredWarmaster",
+      "faction": "karui",
+      "tags": [
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "resist_lightning"
+      ],
+      "buffs": [],
+      "power": 13,
+      "life": 1568,
+      "damage": 89,
+      "cost": null,
+      "name": {
+        "tw": "榮耀戰爭大師",
+        "cn": "崇高战帅",
+        "en": "Honoured Warmaster"
+      },
+      "mods": {
+        "tw": [
+          "可抵抗閃電傷害"
+        ],
+        "cn": [
+          "对闪电伤害有抗性"
+        ],
+        "en": [
+          "Resistant to Lightning"
+        ]
+      }
+    },
+    {
+      "id": "spearfisher",
+      "portrait": "Karui-Spearfisher",
+      "faction": "karui",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [
+        "beast"
+      ],
+      "traits": [
+        "dmg_phys",
+        "reach"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 304,
+      "damage": 26,
+      "cost": 175,
+      "name": {
+        "tw": "叉魚者",
+        "cn": "鱼叉能手",
+        "en": "Spearfisher"
+      },
+      "mods": {
+        "tw": [
+          "對野獸造成 100% 更多傷害",
+          "射程有限，但視為近戰"
+        ],
+        "cn": [
+          "对野兽造成的伤害总增 100%",
+          "射程有限，但视为近战"
+        ],
+        "en": [
+          "Deals 100% more Damage to Beasts",
+          "Limited range but counts as Melee"
+        ]
+      }
+    },
+    {
+      "id": "jade_spearwoman",
+      "portrait": "Karui-JadeSpearwoman",
+      "faction": "karui",
+      "tags": [
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "resist_lightning",
+        "reach"
+      ],
+      "buffs": [],
+      "power": 15,
+      "life": 587,
+      "damage": 80,
+      "cost": null,
+      "name": {
+        "tw": "翠玉長矛女士",
+        "cn": "翠玉女矛手",
+        "en": "Jade Spearwoman"
+      },
+      "mods": {
+        "tw": [
+          "可抵抗閃電傷害",
+          "射程有限，但視為近戰"
+        ],
+        "cn": [
+          "对闪电伤害有抗性",
+          "射程有限，但视为近战"
+        ],
+        "en": [
+          "Resistant to Lightning",
+          "Limited range but counts as Melee"
+        ]
+      }
+    },
+    {
+      "id": "karui_warrior",
+      "portrait": "Karui-KaruiWarrior",
+      "faction": "karui",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 1376,
+      "damage": 32,
+      "cost": 150,
+      "name": {
+        "tw": "卡魯戰士",
+        "cn": "卡鲁战士",
+        "en": "Karui Warrior"
+      },
+      "mods": {
+        "tw": [],
+        "cn": [],
+        "en": []
+      }
+    },
+    {
+      "id": "jade_warrior",
+      "portrait": "Karui-JadeSpearman",
+      "faction": "karui",
+      "tags": [
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "resist_lightning"
+      ],
+      "buffs": [],
+      "power": 11,
+      "life": 1995,
+      "damage": 44,
+      "cost": null,
+      "name": {
+        "tw": "翠玉戰士",
+        "cn": "翠玉战士",
+        "en": "Jade Warrior"
+      },
+      "mods": {
+        "tw": [
+          "可抵抗閃電傷害"
+        ],
+        "cn": [
+          "对闪电伤害有抗性"
+        ],
+        "en": [
+          "Resistant to Lightning"
+        ]
+      }
+    },
+    {
+      "id": "ancestral_hornbearer",
+      "portrait": "Karui-AncestralHornbearer",
+      "faction": "karui",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys"
+      ],
+      "buffs": [
+        "aligned_inspire"
+      ],
+      "power": 7,
+      "life": 720,
+      "damage": 40,
+      "cost": 175,
+      "name": {
+        "tw": "先祖號角手",
+        "cn": "祖灵号角手",
+        "en": "Ancestral Hornbearer"
+      },
+      "mods": {
+        "tw": [
+          "與此部隊對齊的友軍受到鼓舞"
+        ],
+        "cn": [
+          "与该部队对齐的友方部队获得鼓舞"
+        ],
+        "en": [
+          "Aligned Allied Troops are Inspired"
+        ]
+      }
+    },
+    {
+      "id": "ancestral_warrior",
+      "portrait": "Karui-AncestralWarrior",
+      "faction": "karui",
+      "tags": [
+        "human",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "anti_block"
+      ],
+      "buffs": [],
+      "power": 9,
+      "life": 1760,
+      "damage": 45,
+      "cost": 225,
+      "name": {
+        "tw": "先祖戰士",
+        "cn": "祖灵战士",
+        "en": "Ancestral Warrior"
+      },
+      "mods": {
+        "tw": [
+          "相鄰的敵方部隊無法格擋傷害"
+        ],
+        "cn": [
+          "相邻敌方部队无法格挡伤害"
+        ],
+        "en": [
+          "Adjacent Enemy Troops cannot Block Damage"
+        ]
+      }
+    },
+    {
+      "id": "blackbark_demolisher",
+      "portrait": "Karui-BlackbarkDemolisher",
+      "faction": "karui",
+      "tags": [
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "anti_block",
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 16,
+      "life": 2928,
+      "damage": 64,
+      "cost": null,
+      "name": {
+        "tw": "黑木爆破手",
+        "cn": "黑皮破坏者",
+        "en": "Blackbark Demolisher"
+      },
+      "mods": {
+        "tw": [
+          "相鄰的敵方部隊無法格擋傷害",
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "相邻敌方部队无法格挡伤害",
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Adjacent Enemy Troops cannot Block Damage",
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "ancestral_channeler",
+      "portrait": "Karui-AncestralChanneler",
+      "faction": "karui",
+      "tags": [
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "phys_res",
+        "dmg_cold"
+      ],
+      "buffs": [],
+      "power": 8,
+      "life": 224,
+      "damage": 31,
+      "cost": 200,
+      "name": {
+        "tw": "先祖引導者",
+        "cn": "祖灵引导者",
+        "en": "Ancestral Channeler"
+      },
+      "mods": {
+        "tw": [
+          "承受 90% 更少物理傷害",
+          "對冰冷脆弱的部隊造成 100% 更多傷害。\n對具有冰冷抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "受到的物理伤害总降 90%",
+          "对易受冰霜伤害的部队造成的伤害总增 100%。\n对冰霜伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "90% less Physical Damage Taken",
+          "Deals 100% more Damage to Troops Vulnerable to Cold.\nDeals 50% less Damage to Troops Resistant to Cold"
+        ]
+      }
+    },
+    {
+      "id": "ancestral_guide",
+      "portrait": "Karui-AncestralChannelerUpgrade",
+      "faction": "karui",
+      "tags": [
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "phys_res",
+        "dmg_cold"
+      ],
+      "buffs": [
+        "front_intangible"
+      ],
+      "power": 14,
+      "life": 480,
+      "damage": 45,
+      "cost": null,
+      "name": {
+        "tw": "先祖嚮導",
+        "cn": "祖灵引路者",
+        "en": "Ancestral Guide"
+      },
+      "mods": {
+        "tw": [
+          "承受 90% 更少物理傷害",
+          "對冰冷脆弱的部隊造成 100% 更多傷害。\n對具有冰冷抗性的部隊造成 50% 更少傷害",
+          "前方的友軍為無形"
+        ],
+        "cn": [
+          "受到的物理伤害总降 90%",
+          "对易受冰霜伤害的部队造成的伤害总增 100%。\n对冰霜伤害有抗性的部队造成的伤害总降 50%",
+          "前方友方部队具有无形属性"
+        ],
+        "en": [
+          "90% less Physical Damage Taken",
+          "Deals 100% more Damage to Troops Vulnerable to Cold.\nDeals 50% less Damage to Troops Resistant to Cold",
+          "Allied Troops in front are Intangible"
+        ]
+      }
+    },
+    {
+      "id": "primal_spirit",
+      "portrait": "Karui-PrimalSpirit",
+      "faction": "karui",
+      "tags": [
+        "beast",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "immune_daze"
+      ],
+      "buffs": [],
+      "power": 10,
+      "life": 1560,
+      "damage": 70,
+      "cost": 250,
+      "name": {
+        "tw": "原始魂靈",
+        "cn": "原始之灵",
+        "en": "Primal Spirit"
+      },
+      "mods": {
+        "tw": [
+          "無法被目眩"
+        ],
+        "cn": [
+          "无法陷入恍惚"
+        ],
+        "en": [
+          "Cannot be Dazed"
+        ]
+      }
+    },
+    {
+      "id": "ngamahu_ravager",
+      "portrait": "Karui-NgamahuRavager",
+      "faction": "karui",
+      "tags": [
+        "beast",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "immune_daze",
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 16,
+      "life": 1880,
+      "damage": 90,
+      "cost": null,
+      "name": {
+        "tw": "拿馬乎劫毀者",
+        "cn": "努葛玛呼掠夺者",
+        "en": "Ngamahu Ravager"
+      },
+      "mods": {
+        "tw": [
+          "無法被目眩",
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "无法陷入恍惚",
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Cannot be Dazed",
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "ngamahu_devastator",
+      "portrait": "Karui-NgamahuRavagerUpgrade",
+      "faction": "karui",
+      "tags": [
+        "beast",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "immune_daze",
+        "dmg_fire"
+      ],
+      "buffs": [],
+      "power": 26,
+      "life": 1936,
+      "damage": 152,
+      "cost": null,
+      "name": {
+        "tw": "拿馬乎毀滅者",
+        "cn": "努葛玛呼毁灭者",
+        "en": "Ngamahu Devastator"
+      },
+      "mods": {
+        "tw": [
+          "無法被目眩",
+          "對火焰脆弱的部隊造成 100% 更多傷害。\n對具有火焰抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "无法陷入恍惚",
+          "对易受火焰伤害的部队造成的伤害总增 100%。\n对火焰伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "Cannot be Dazed",
+          "Deals 100% more Damage to Troops Vulnerable to Fire.\nDeals 50% less Damage to Troops Resistant to Fire"
+        ]
+      }
+    },
+    {
+      "id": "skulking_ghoul",
+      "portrait": "Neutral-Ghoul",
+      "faction": "none",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond"
+      ],
+      "buffs": [],
+      "power": 1,
+      "life": 144,
+      "damage": 8,
+      "cost": 25,
+      "name": {
+        "tw": "狡猾活屍",
+        "cn": "鬼祟的食尸徒",
+        "en": "Skulking Ghoul"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement"
+        ]
+      }
+    },
+    {
+      "id": "winged_horror",
+      "portrait": "Vampires-Winged",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "blood_bond",
+        "dmg_lightning"
+      ],
+      "buffs": [],
+      "power": 4,
+      "life": 64,
+      "damage": 16,
+      "cost": 100,
+      "name": {
+        "tw": "幽懼之翼",
+        "cn": "飞翼恐魔",
+        "en": "Winged Horror"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "對閃電脆弱的部隊造成 100% 更多傷害。\n對具有閃電抗性的部隊造成 50% 更少傷害"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "对易受闪电伤害的部队造成的伤害总增 100%。\n对闪电伤害有抗性的部队造成的伤害总降 50%"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "Deals 100% more Damage to Troops Vulnerable to Lightning.\nDeals 50% less Damage to Troops Resistant to Lightning"
+        ]
+      }
+    },
+    {
+      "id": "blood_horde",
+      "portrait": "Vampires-Cretin",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 1392,
+      "damage": 44,
+      "cost": 175,
+      "name": {
+        "tw": "鮮血部眾",
+        "cn": "鲜血群魔",
+        "en": "Blood Horde"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement"
+        ]
+      }
+    },
+    {
+      "id": "blood_army",
+      "portrait": "Vampires-CourtesanUpgrade",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond"
+      ],
+      "buffs": [],
+      "power": 14,
+      "life": 2304,
+      "damage": 103,
+      "cost": 350,
+      "name": {
+        "tw": "鮮血大軍",
+        "cn": "鲜血军团",
+        "en": "Blood Army"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement"
+        ]
+      }
+    },
+    {
+      "id": "sanguar_chimera",
+      "portrait": "Vampires-Chimera",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond",
+        "lone"
+      ],
+      "buffs": [],
+      "power": 36,
+      "life": 3600,
+      "damage": 125,
+      "cost": 900,
+      "name": {
+        "tw": "桑古爾龍蜥",
+        "cn": "奇美拉血兽",
+        "en": "Sanguar Chimera"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "若沒有相鄰的友軍，則造成 100% 更多傷害並擁有 100% 更多生命"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "若没有相邻友方部队，伤害和生命总增 100%"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "100% more Damage and Life if there are no Adjacent Allied Troops"
+        ]
+      }
+    },
+    {
+      "id": "bloodbound_archer",
+      "portrait": "Vampires-Archer",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond"
+      ],
+      "buffs": [
+        "aligned_siphon"
+      ],
+      "power": 13,
+      "life": 160,
+      "damage": 40,
+      "cost": 325,
+      "name": {
+        "tw": "血縛弓箭手",
+        "cn": "血誓弓手",
+        "en": "Bloodbound Archer"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "與此部隊對齊的敵方部隊受到虹吸"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "与该部队对齐的敌方部队受到虹吸"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "Aligned Enemy Troops are Siphoned"
+        ]
+      }
+    },
+    {
+      "id": "execratus_poleaxe",
+      "portrait": "Vampires-Spearwoman",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond",
+        "undying"
+      ],
+      "buffs": [],
+      "power": 7,
+      "life": 328,
+      "damage": 21,
+      "cost": 175,
+      "name": {
+        "tw": "詛咒黎明教團．戟兵",
+        "cn": "咒逐者长斧手",
+        "en": "Execratus Poleaxe"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "死亡時不會從軍隊中移除"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "死亡后不会从军队中移除"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "Not removed from army on death"
+        ]
+      }
+    },
+    {
+      "id": "bloodbound_axewielder",
+      "portrait": "Vampires-Axe",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond",
+        "dies_after"
+      ],
+      "buffs": [],
+      "power": 13,
+      "life": 1616,
+      "damage": 280,
+      "cost": 325,
+      "name": {
+        "tw": "血縛執斧者",
+        "cn": "血誓斧卫",
+        "en": "Bloodbound Axewielder"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "在戰鬥結束時死亡"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "战斗结束时死亡"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "Dies at the end of battle"
+        ]
+      }
+    },
+    {
+      "id": "bloodbound_priest",
+      "portrait": "Vampires-Cleric",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "ranged"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond"
+      ],
+      "buffs": [],
+      "power": 15,
+      "life": 2160,
+      "damage": 40,
+      "cost": 375,
+      "name": {
+        "tw": "血縛祭司",
+        "cn": "血誓祭司",
+        "en": "Bloodbound Priest"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement"
+        ]
+      }
+    },
+    {
+      "id": "bloodbound_officer",
+      "portrait": "Vampires-Officer",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond"
+      ],
+      "buffs": [
+        "adj_endurance"
+      ],
+      "power": 10,
+      "life": 1664,
+      "damage": 48,
+      "cost": 250,
+      "name": {
+        "tw": "血縛軍官",
+        "cn": "血誓元老",
+        "en": "Bloodbound Officer"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "相鄰的友軍擁有耐力"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "相邻友方部队获得耐力"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "Adjacent Allied Troops have Endurance"
+        ]
+      }
+    },
+    {
+      "id": "bloodbound_retinue",
+      "portrait": "Vampires-KnightUpgrade",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond"
+      ],
+      "buffs": [
+        "adj_endurance"
+      ],
+      "power": 15,
+      "life": 2800,
+      "damage": 100,
+      "cost": 375,
+      "name": {
+        "tw": "血縛扈從",
+        "cn": "血誓扈从",
+        "en": "Bloodbound Retinue"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "相鄰的友軍擁有耐力"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "相邻友方部队获得耐力"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "Adjacent Allied Troops have Endurance"
+        ]
+      }
+    },
+    {
+      "id": "bloodbound_soldier",
+      "portrait": "Vampires-Soldier",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond",
+        "anti_ranged"
+      ],
+      "buffs": [],
+      "power": 6,
+      "life": 918,
+      "damage": 32,
+      "cost": 150,
+      "name": {
+        "tw": "血縛士兵",
+        "cn": "血誓士兵",
+        "en": "Bloodbound Soldier"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "承受來自敵方遠程傷害的傷害總量少 75%"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "受到的敌方远程伤害总降 75%"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "75% less Damage taken from Enemy Ranged Damage"
+        ]
+      }
+    },
+    {
+      "id": "wyvern_bat",
+      "portrait": "Vampires-Bat",
+      "faction": "sanguar",
+      "tags": [
+        "undead",
+        "melee"
+      ],
+      "counters": [],
+      "traits": [
+        "dmg_phys",
+        "blood_bond",
+        "daze_close"
+      ],
+      "buffs": [],
+      "power": 25,
+      "life": 2816,
+      "damage": 87,
+      "cost": 625,
+      "name": {
+        "tw": "飛龍蝙蝠",
+        "cn": "双足飞龙蝠",
+        "en": "Wyvern Bat"
+      },
+      "mods": {
+        "tw": [
+          "軍隊中每有一個其他配置了吸血部隊的位置，便造成 20% 更多傷害並擁有 20% 更多生命",
+          "使距離較近的敵方部隊目眩，使其無法行動"
+        ],
+        "cn": [
+          "军队中每部署 1 支其他拥有吸血属性的部队，该部队的伤害和生命总增 20%",
+          "使近处的敌方部队陷入恍惚，无法行动"
+        ],
+        "en": [
+          "20% more Damage and Life for each other Vampiric army placement",
+          "Dazes close Enemy Troops, preventing them from taking actions"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "poe2-conqueror-tool",
+  "productName": "PoE2 征服者克制助手",
+  "version": "0.1.0",
+  "description": "Path of Exile 2 瓦爾克拉斯征服者：熱鍵辨識敵方陣容，推薦克制陣型的 overlay。",
+  "main": "dist/main.js",
+  "type": "commonjs",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "data": "node scripts/run-tool.mjs tools/buildData.ts",
+    "oracle": "node scripts/run-tool.mjs tools/oracle.ts",
+    "package": "npm run build && electron-builder --win --publish never",
+    "postinstall": "install-electron"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pngjs": "^6.0.5",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.34.3",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  }
+}
