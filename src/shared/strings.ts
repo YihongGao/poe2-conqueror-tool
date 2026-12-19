@@ -74,72 +74,61 @@ const tw = {
   'tray.quit': '結束',
   'tray.tooltip': 'PoE2 征服者克制助手　熱鍵 {hotkey}',
 
-  // Short chip text for a formation slot and the long text for the lists, per counter key.
-  'key.gargantuan': '剋巨型',
-  'key.undead': '剋不死',
-  'key.beast': '剋野獸',
-  'key.human': '剋人類',
-  'key.lightweight': '剋輕型',
-  'key.dmg_phys': '物理傷害',
-  'key.dmg_fire': '火焰傷害',
-  'key.dmg_cold': '冰冷傷害',
-  'key.dmg_lightning': '閃電傷害',
-  'key.dmg_unholy': '邪能傷害',
-  'key.anti_ranged': '抗遠程',
-  'key.phys_res': '物理減傷',
-  'key.immune_unholy': '免疫邪能',
-  'key.immune_daze': '免疫暈眩',
-  'key.resist_lightning': '抗閃電',
-  'key.daze_close': '暈近處',
-  'key.daze_distant': '暈遠處',
-  'key.snipe_back': '狙擊後排',
-  'key.double_hit': '雙重打擊',
-  'key.anti_block': '無視格擋',
-  'key.reach': '長柄',
-  'key.blood_bond': '血契',
-  'key.lone': '孤狼',
-  'key.undying': '不滅',
-  'key.dies_after': '戰後死亡',
-  'key.front_invigorate': '鼓舞前排',
-  'key.front_intangible': '前排虛化',
-  'key.aligned_inspire': '激勵同列',
-  'key.aligned_siphon': '汲取同列敵人',
-  'key.adj_endurance': '相鄰耐力',
-  'key.adj_fire': '相鄰附火',
-  'key.adj_lightning': '相鄰附電',
+  // Engine vocabulary. Terms follow the zh-TW client's own mod text (不潔魔法、目眩、鼓舞、振奮、無形、虹吸).
+  // chip.*: the short label under a formation slot (a reason key or a buff).
+  'chip.gargantuan': '剋巨型',
+  'chip.undead': '剋不死',
+  'chip.beast': '剋野獸',
+  'chip.human': '剋人類',
+  'chip.lightweight': '剋輕型',
+  'chip.unholy': '免疫不潔魔法',
+  'chip.ranged': '抗遠程',
+  'chip.physical': '抗物理',
+  'chip.daze': '免疫目眩',
+  'chip.elem_vs_phys': '元素破物抗',
+  'chip.snipe_back': '狙擊後排',
+  'chip.double_hit': '兩次傷害',
+  'chip.front_invigorate': '前方振奮',
+  'chip.front_intangible': '前方無形',
+  'chip.aligned_inspire': '同列鼓舞',
+  'chip.aligned_siphon': '同列虹吸',
+  'chip.adj_endurance': '相鄰耐力',
+  'chip.adj_fire': '相鄰火焰強化',
+  'chip.adj_lightning': '相鄰閃電強化',
 
-  'keylong.gargantuan': '對巨型部隊造成 100% 更多傷害',
-  'keylong.undead': '對不死部隊造成 100% 更多傷害',
-  'keylong.beast': '對野獸部隊造成 100% 更多傷害',
-  'keylong.human': '對人類部隊造成 100% 更多傷害',
-  'keylong.lightweight': '對輕型部隊造成 100% 更多傷害',
-  'keylong.dmg_phys': '造成物理傷害',
-  'keylong.dmg_fire': '造成火焰傷害（剋火焰弱點）',
-  'keylong.dmg_cold': '造成冰冷傷害（剋冰冷弱點）',
-  'keylong.dmg_lightning': '造成閃電傷害（剋閃電弱點）',
-  'keylong.dmg_unholy': '使用邪能魔法',
-  'keylong.anti_ranged': '受到敵方遠程傷害減少 75%',
-  'keylong.phys_res': '受到的物理傷害大幅減少',
-  'keylong.immune_unholy': '不受邪能魔法傷害',
-  'keylong.immune_daze': '不會被暈眩',
-  'keylong.resist_lightning': '抗閃電',
-  'keylong.daze_close': '暈眩近處的敵方部隊',
-  'keylong.daze_distant': '暈眩遠處的敵方部隊',
-  'keylong.snipe_back': '攻擊遠處的敵方部隊',
-  'keylong.double_hit': '造成兩次傷害',
-  'keylong.anti_block': '相鄰敵人無法格擋',
-  'keylong.reach': '攻擊距離有限但視為近戰',
-  'keylong.blood_bond': '軍中每有一個吸血鬼，傷害與生命提高',
-  'keylong.lone': '周圍沒有友軍時傷害與生命提高',
-  'keylong.undying': '死亡後不會從軍隊中移除',
-  'keylong.dies_after': '戰鬥結束時死亡',
-  'keylong.front_invigorate': '前方友軍獲得鼓舞',
-  'keylong.front_intangible': '前方友軍變為虛化',
-  'keylong.aligned_inspire': '同列友軍獲得激勵',
-  'keylong.aligned_siphon': '同列敵人被汲取',
-  'keylong.adj_endurance': '相鄰友軍獲得耐力',
-  'keylong.adj_fire': '為相鄰近戰部隊附加火焰傷害',
-  'keylong.adj_lightning': '為相鄰近戰部隊附加閃電傷害',
+  // reason.*: why a troop is recommended; {pct} is the enemy army share the reason answers.
+  'reason.gargantuan': '對巨型部隊 +100% 傷害（敵方巨型佔 {pct}%）',
+  'reason.undead': '對不死生物 +100% 傷害（敵方不死佔 {pct}%）',
+  'reason.beast': '對野獸 +100% 傷害（敵方野獸佔 {pct}%）',
+  'reason.human': '對人類 +100% 傷害（敵方人類佔 {pct}%）',
+  'reason.lightweight': '對輕型部隊 +100% 傷害（敵方輕型佔 {pct}%）',
+  'reason.unholy': '不受不潔魔法傷害（敵方 {pct}% 使用不潔魔法）',
+  'reason.ranged': '承受遠程傷害少 75%（敵方遠程佔 {pct}%）',
+  'reason.physical': '承受物理傷害大幅減少（敵方物理傷害佔 {pct}%）',
+  'reason.daze': '無法被目眩（敵方 {pct}% 會使部隊目眩）',
+  'reason.elem_vs_phys': '元素傷害不受物理減傷影響（敵方 {pct}% 有物理減傷）',
+  'reason.snipe_back': '以距離較遠的敵方部隊為目標（敵方後排佔 {pct}%）',
+  'reason.double_hit': '造成兩次傷害',
+
+  // warning.*: why a troop is on the avoid list; {pct} is the share of the enemy army that beats it.
+  'warning.human': '敵方 {pct}% 兵力對人類 +100% 傷害',
+  'warning.undead': '敵方 {pct}% 兵力對不死生物 +100% 傷害',
+  'warning.beast': '敵方 {pct}% 兵力對野獸 +100% 傷害',
+  'warning.gargantuan': '敵方 {pct}% 兵力對巨型部隊 +100% 傷害',
+  'warning.lightweight': '敵方 {pct}% 兵力對輕型部隊 +100% 傷害',
+  'warning.melee': '敵方 {pct}% 兵力克制近戰',
+  'warning.ranged': '敵方 {pct}% 兵力承受遠程傷害少 75%',
+  'warning.unholy': '敵方 {pct}% 兵力不受不潔魔法傷害',
+  'warning.physical': '敵方 {pct}% 兵力大幅減少物理傷害',
+
+  // buff.*: what a support troop gives, for the supports list.
+  'buff.front_invigorate': '前方的友軍受到振奮',
+  'buff.front_intangible': '前方的友軍為無形',
+  'buff.aligned_inspire': '與此部隊對齊的友軍受到鼓舞',
+  'buff.aligned_siphon': '與此部隊對齊的敵方部隊受到虹吸',
+  'buff.adj_endurance': '相鄰的友軍擁有耐力',
+  'buff.adj_fire': '以火焰傷害強化相鄰的近戰部隊',
+  'buff.adj_lightning': '以閃電傷害強化相鄰的近戰部隊',
 } as const;
 
 export type StringKey = keyof typeof tw;
@@ -153,10 +142,12 @@ export function t(lang: Lang, key: StringKey, vars?: Record<string, string | num
   return s;
 }
 
-/** Text for a reason/warning key from the engine; an unknown key is shown as is, never hidden. */
-export function keyText(lang: Lang, key: string, long: boolean): string {
-  const k = `${long ? 'keylong' : 'key'}.${key}` as StringKey;
-  return k in tw ? t(lang, k) : key;
+export type NoteKind = 'chip' | 'reason' | 'warning' | 'buff';
+
+/** Text for an engine key (reason, warning, buff or formation chip); an unknown key is shown as is, never hidden. */
+export function noteText(lang: Lang, kind: NoteKind, key: string, weight?: number): string {
+  const k = `${kind}.${key}` as StringKey;
+  return k in tw ? t(lang, k, { pct: Math.round((weight ?? 0) * 100) }) : key;
 }
 
 export const STRING_KEYS = Object.keys(tw) as StringKey[];

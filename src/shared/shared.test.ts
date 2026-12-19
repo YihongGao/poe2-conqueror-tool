@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BUFFS, COUNTER_TAGS, TAGS, TRAITS, FACTIONS } from '../core/types';
+import { BUFFS, TAGS, FACTIONS, type EnemyArmy, type TroopTable } from '../core/types';
 import { bgraToRgba, frameRectToDip, placePanel } from './geometry';
 import { acceleratorFromKey, DEFAULT_SETTINGS, isValidHotkey, parseSettings } from './settings';
-import { keyText, STRING_KEYS, t } from './strings';
+import { noteText, STRING_KEYS, t } from './strings';
+import { computeCounterPlan } from '../core/engine';
+import table from '../../data/troops.json';
 import { analyze } from '../main/pipeline';
 
 describe('settings', () => {
@@ -52,11 +54,21 @@ describe('geometry', () => {
 });
 
 describe('strings', () => {
-  it('has text for every troop trait, buff, tag, counter and faction key', () => {
-    for (const k of [...TRAITS, ...BUFFS, ...COUNTER_TAGS]) {
-      expect(STRING_KEYS, k).toContain(`key.${k}`);
-      expect(STRING_KEYS, k).toContain(`keylong.${k}`);
+  it('has text for every key the engine emits, over many random armies', () => {
+    const troops = (table as TroopTable).troops;
+    let seed = 7;
+    const rand = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    for (let i = 0; i < 500; i++) {
+      const army: EnemyArmy = Array.from({ length: 8 }, () => (rand(4) === 0 ? null : { troopId: troops[rand(troops.length)].id, count: 1 + rand(2000) }));
+      const plan = computeCounterPlan(army, troops, { myFaction: 'all', excludeNeutral: false });
+      if (!plan) continue;
+      for (const s of [...plan.front, ...plan.back]) if (s?.tagKey) expect(STRING_KEYS).toContain(`chip.${s.tagKey}`);
+      for (const it of [...plan.recommended, ...plan.supports]) for (const n of it.reasons) expect(STRING_KEYS).toContain(`reason.${n.key}`);
+      for (const it of plan.avoid) for (const n of it.warnings) expect(STRING_KEYS).toContain(`warning.${n.key}`);
     }
+    for (const b of BUFFS) expect(STRING_KEYS).toContain(`buff.${b}`);
+  });
+  it('has a label for every tag and faction', () => {
     for (const k of TAGS) expect(STRING_KEYS).toContain(`tag.${k}`);
     for (const k of ['all', ...FACTIONS]) expect(STRING_KEYS).toContain(`faction.${k}`);
   });
@@ -64,7 +76,8 @@ describe('strings', () => {
     for (const k of STRING_KEYS) expect(t('tw', k).length, k).toBeGreaterThan(0);
     expect(t('tw', 'timing.total', { ms: 5 })).toBe('耗時 5 毫秒');
     expect(t('en', 'header.title')).toBe(t('tw', 'header.title'));
-    expect(keyText('tw', 'unknown_key', true)).toBe('unknown_key');
+    expect(noteText('tw', 'reason', 'unknown_key')).toBe('unknown_key');
+    expect(noteText('tw', 'reason', 'beast', 0.4)).toBe('對野獸 +100% 傷害（敵方野獸佔 40%）');
   });
 });
 

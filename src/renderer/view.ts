@@ -1,6 +1,6 @@
 // Draws the result panel: enemy army, recommended formation, lists and the composition bar.
 import type { CounterPlan, EnemyArmy, FormationSlot, ScoredTroop, Tag, Troop } from '../core/types';
-import { keyText, t } from '../shared/strings';
+import { noteText, t } from '../shared/strings';
 import type { Lang } from '../core/types';
 import { h, portraitUrl } from './dom';
 
@@ -72,7 +72,7 @@ function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
           { class: `card mine${s ? '' : ' blank'}` },
           portrait(tr),
           h('div', { class: 'name' }, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
-          s?.tagKey && h('span', { class: 'chip' }, keyText(c.lang, s.tagKey, false)),
+          s?.tagKey && h('span', { class: 'chip' }, noteText(c.lang, 'chip', s.tagKey)),
         ),
       );
     }
@@ -81,18 +81,25 @@ function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
   return board;
 }
 
-function troopList(c: ViewCtx, title: string, items: ScoredTroop[], kind: 'good' | 'bad'): HTMLElement {
+function troopList(c: ViewCtx, title: string, items: ScoredTroop[], kind: 'good' | 'support' | 'bad'): HTMLElement {
   const box = h('div', { class: `list ${kind}` }, h('div', { class: 'section-title' }, title));
   if (items.length === 0) box.append(h('div', { class: 'muted' }, t(c.lang, 'list.empty')));
   for (const it of items.slice(0, LIST_CAP)) {
     const tr = c.troops.get(it.troopId);
-    const notes = (kind === 'bad' ? it.warnings : it.reasons).slice().sort((a, b) => b.weight - a.weight).slice(0, 2);
+    const lines =
+      kind === 'support'
+        ? (tr?.buffs ?? []).map((b) => noteText(c.lang, 'buff', b))
+        : (kind === 'bad' ? it.warnings : it.reasons)
+            .slice()
+            .sort((a, b) => b.weight - a.weight)
+            .slice(0, 2)
+            .map((n) => noteText(c.lang, kind === 'bad' ? 'warning' : 'reason', n.key, n.weight));
     box.append(
       h(
         'div',
         { class: 'item' },
         portrait(tr, 'small'),
-        h('div', { class: 'item-text' }, h('div', { class: 'item-name' }, tr ? tr.name[c.lang] : it.troopId), ...notes.map((n) => h('div', { class: 'reason' }, keyText(c.lang, n.key, true)))),
+        h('div', { class: 'item-text' }, h('div', { class: 'item-name' }, tr ? tr.name[c.lang] : it.troopId), ...lines.map((line) => h('div', { class: 'reason' }, line))),
       ),
     );
   }
@@ -121,7 +128,7 @@ export function renderBody(c: ViewCtx): HTMLElement {
   const body = h('div', { class: 'body' }, boards);
   if (plan) {
     body.append(
-      h('div', { class: 'lists' }, troopList(c, t(c.lang, 'section.recommended'), plan.recommended, 'good'), troopList(c, t(c.lang, 'section.supports'), plan.supports, 'good'), troopList(c, t(c.lang, 'section.avoid'), plan.avoid, 'bad')),
+      h('div', { class: 'lists' }, troopList(c, t(c.lang, 'section.recommended'), plan.recommended, 'good'), troopList(c, t(c.lang, 'section.supports'), plan.supports, 'support'), troopList(c, t(c.lang, 'section.avoid'), plan.avoid, 'bad')),
       breakdown(c, plan),
     );
   }
