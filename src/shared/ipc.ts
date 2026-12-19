@@ -72,6 +72,7 @@ export const CHANNEL = {
   checkUpdate: 'update:check',
   applyUpdate: 'update:apply',
   update: 'update:status',
+  analyze: 'overlay:analyze',
 } as const;
 
 export interface SaveResult {
@@ -95,7 +96,9 @@ export interface Api {
   rendered(): void;
   appInfo(): Promise<AppInfo>;
   checkUpdate(): Promise<UpdateStatus>;
-  /** Restart into a downloaded update, or open the download page (portable). */
+  /** Download the newer version and restart into it, or open the download page (portable). */
   applyUpdate(): void;
   onUpdate(cb: (s: UpdateStatus) => void): void;
+  /** Read the screen again, as the hotkey does; the panel steps out of the picture first. */
+  analyze(): void;
 }

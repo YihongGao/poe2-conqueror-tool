@@ -130,8 +130,24 @@ function saveFrame(frame: Rgba, file: string): void {
   log('frame saved', { file, width: frame.width, height: frame.height });
 }
 
+/** The hotkey toggles: it hides a panel on show, else reads the screen. */
 async function onHotkey(): Promise<void> {
   if (visible) return hidePanel();
+  await analyzeScreen();
+}
+
+/** How long the hidden panel takes to leave the screen picture (a few frames at 60 Hz). */
+const PANEL_GONE_MS = 150;
+
+/** The panel's 分析 button: the capture is of the whole screen, so the panel hides and is gone from it first. */
+async function onAnalyzeButton(): Promise<void> {
+  hidePanel();
+  const id = runId;
+  await new Promise((r) => setTimeout(r, PANEL_GONE_MS));
+  if (id === runId) await analyzeScreen();
+}
+
+async function analyzeScreen(): Promise<void> {
   const id = ++runId;
   const display = currentDisplay();
   const start = performance.now();
@@ -143,7 +159,7 @@ async function onHotkey(): Promise<void> {
     }
     const frame = DEV_FRAME ? loadPng(DEV_FRAME) : await captureGame(display);
     const captureMs = performance.now() - start;
-    log('captured', { ms: Math.round(captureMs), width: frame.width, height: frame.height });
+    log('captured', { ms: Math.round(captureMs), width: frame.width, height: frame.height, panelShown: overlay?.isVisible() ?? false });
     if (DEV_SAVE_FRAME) saveFrame(frame, DEV_SAVE_FRAME);
     if (id !== runId) return;
     const ev = analyze(frame, captureMs, display.size, TROOPS, settings, roster, {
@@ -318,6 +334,7 @@ app.whenReady().then(() => {
   ipcMain.handle(CHANNEL.appInfo, (): AppInfo => ({ version: app.getVersion(), edition: DEV_UPDATE ? 'installed' : edition(), update: updater!.status() }));
   ipcMain.handle(CHANNEL.checkUpdate, () => updater!.check());
   ipcMain.on(CHANNEL.applyUpdate, () => updater?.apply());
+  ipcMain.on(CHANNEL.analyze, () => void onAnalyzeButton());
   ipcMain.handle(CHANNEL.saveSettings, (_e, raw) => onSaveSettings(raw));
   ipcMain.on(CHANNEL.hide, hidePanel);
   ipcMain.on(CHANNEL.interactive, (_e, on: unknown) => overlay?.setIgnoreMouseEvents(on !== true, { forward: true }));

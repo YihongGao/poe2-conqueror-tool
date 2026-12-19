@@ -139,10 +139,11 @@ function refreshUpdateBar(): void {
 }
 
 function frame(...children: (Node | null)[]): HTMLElement {
+  const analyzeBtn = h('button', { class: 'btn primary analyze-btn', title: t(lang, 'analyze.title', { hotkey: settings.hotkey }), onclick: () => api.analyze() }, t(lang, 'analyze.button'));
   const settingsBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.settings'), onclick: () => showSettings(null) }, '⚙');
   const closeBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.close'), onclick: () => api.hide() }, '×');
   const hint = timingText || t(lang, 'header.hint', { toggle: settings.toggleHotkey || 'Esc' });
-  const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), h('span', { class: 'hint' }, hint), settingsBtn, closeBtn);
+  const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), h('span', { class: 'hint' }, hint), analyzeBtn, settingsBtn, closeBtn);
   const panel = interactive(h('main', { class: 'panel' }, header, updateBar(), ...children));
   draggable(panel, header, 'panelPos', () => place(panel));
   return panel;
@@ -242,7 +243,14 @@ function refreshBody(): void {
   bodyEl = next;
 }
 
-const emptySheet = (key: StringKey): HTMLElement => h('div', { class: 'body' }, h('div', { class: 'muted pad' }, t(lang, key, { hotkey: settings.hotkey })));
+/** A sheet with nothing to show yet: what to open in the game, and the button that reads it. */
+const emptySheet = (key: StringKey): HTMLElement =>
+  h(
+    'div',
+    { class: 'body empty-sheet' },
+    h('div', { class: 'muted' }, t(lang, key, { hotkey: settings.hotkey })),
+    h('button', { class: 'btn primary analyze-big', onclick: () => api.analyze() }, t(lang, 'analyze.big', { hotkey: settings.hotkey })),
+  );
 
 function render(): void {
   let panel: HTMLElement;
