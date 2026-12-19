@@ -6,7 +6,7 @@ Path of Exile 2「瓦爾克拉斯征服者」聯盟的小工具。按一個熱�
 
 ## 安裝
 
-> **已實測的解析度：3840×2160（4K）、2560×1440、1920×1080**，遊戲客戶端需為繁體中文。其他解析度還沒有實測；認不出來時可以手動框選一次（見下方「按了沒反應或認錯？」），也歡迎[回報](https://github.com/YihongGao/poe2-conqueror-tool/issues)。系統需求為 Windows 10 或 11。
+> **已實測的解析度：3840×2160（4K）、2560×1440、1920×1080**，遊戲客戶端需為繁體中文。其他解析度還沒有實測；認不出來時可以手動框選一次（見下方「按了沒反應或認錯？」）。系統需求為 Windows 10 或 11。
 
 1. 從 [Releases](https://github.com/YihongGao/poe2-conqueror-tool/releases/latest) 下載其中一種：
    - **安裝版（推薦）**：`Setup` 開頭的 `.exe`。執行後依畫面安裝，桌面會有「PoE2 征服者助手」捷徑。有新版時會詢問你是否更新。
@@ -66,7 +66,7 @@ Path of Exile 2「瓦爾克拉斯征服者」聯盟的小工具。按一個熱�
 - 只在你按下時截一次畫面，在你的電腦上辨識，不上傳截圖。網路只用來檢查本工具的更新。
 - 不操作遊戲、不讀取遊戲記憶體，只顯示資訊。本工具未經 GGG 認可。
 
-有問題或建議，歡迎到 [Issues](https://github.com/YihongGao/poe2-conqueror-tool/issues) 回報。想參與開發，請看 [CONTRIBUTING.md](CONTRIBUTING.md)。
+想參與開發，請看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 致謝
 
