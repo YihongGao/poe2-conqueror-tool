@@ -80,6 +80,7 @@ const tw = {
   'tray.settings': '設定',
   'tray.autostart': '開機自動啟動',
   'tray.quit': '結束',
+  'tray.update': '有新版本 v{version}，按此下載',
   'tray.tooltip': 'PoE2 征服者助手　熱鍵 {hotkey}',
 
   // Engine vocabulary. Terms follow the zh-TW client's own mod text (不潔魔法、目眩、鼓舞、振奮、無形、虹吸).

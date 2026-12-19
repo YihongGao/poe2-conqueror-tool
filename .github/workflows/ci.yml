@@ -1,6 +1,7 @@
 # Every push to main and every pull request: typecheck, test, build.
-# A pushed tag vX.Y.Z (matching package.json's version) also builds the installer and publishes it
-# as the GitHub release vX.Y.Z, which the installed app's auto-updater reads (latest.yml).
+# A pushed tag vX.Y.Z (matching package.json's version) also builds the installer and the portable zip
+# and publishes them as the GitHub release vX.Y.Z. The installed app's auto-updater reads latest.yml,
+# which names only the installer.
 name: CI
 
 on:
@@ -62,4 +63,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" "${args[@]}" \
             release/PoE2-Conqueror-Helper-Setup-*.exe \
             release/PoE2-Conqueror-Helper-Setup-*.exe.blockmap \
-            release/latest.yml
+            release/latest.yml \
+            release/PoE2-Conqueror-Helper-*-portable.zip

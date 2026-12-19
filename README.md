@@ -4,8 +4,11 @@ Path of Exile 2「瓦爾克拉斯征服者」的小工具：在地圖上打開�
 
 ## 使用
 
-1. 從 [Releases](https://github.com/YihongGao/poe2-conqueror-tool/releases/latest) 下載最新版的 `PoE2-Conqueror-Helper-Setup-x.y.z.exe` 並執行（一鍵安裝，不需要系統管理員權限）。之後的版本會在啟動時自動更新。
-   第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。安裝檔目前沒有程式碼簽章。
+1. 從 [Releases](https://github.com/YihongGao/poe2-conqueror-tool/releases/latest) 下載下列其中一種：
+   - **安裝版** `PoE2-Conqueror-Helper-Setup-x.y.z.exe`：執行後可以選擇只裝給自己或所有使用者，以及安裝目錄。只裝給自己不需要系統管理員權限。之後的版本會在啟動時自動更新。
+   - **免安裝版** `PoE2-Conqueror-Helper-x.y.z-portable.zip`：解壓縮到任一資料夾，執行裡面的 `PoE2 征服者助手.exe`。不會自動更新；有新版時，系統匣選單會出現「有新版本」，按下後開啟下載頁。
+
+   兩種版本的設定與兵種清單都存在 `%APPDATA%\poe2-conqueror-tool`，彼此共用。第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。程式目前沒有程式碼簽章。
 2. 遊戲的顯示模式設為「無邊框視窗」（視窗化全螢幕）。獨佔全螢幕會蓋住 overlay。
 3. 在世界地圖上點開敵方據點，看到「敵方戰力」與 2×4 陣容後，按 **Ctrl+Shift+Q**。
 4. 結果面板會出現在畫面右側。辨識錯的格子可以點一下修正，推薦會立即重算。再按一次熱鍵或 Esc 關閉。
@@ -61,4 +64,4 @@ GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每�
 2. 在 `docs/release-notes/v0.2.0.md` 寫給玩家看的更新說明。沒有這個檔案時，release 會使用 GitHub 自動產生的說明。
 3. commit 並 push 到 `main`，再推上同名 tag：`git tag v0.2.0 && git push origin v0.2.0`。
 
-CI 通過後，workflow 會打包安裝檔並建立 GitHub release `v0.2.0`，附上安裝檔、`.blockmap` 與 `latest.yml`。已安裝的工具依 `latest.yml` 自動更新。tag 與 `package.json` 的版本不一致時，發佈會失敗。
+CI 通過後，workflow 會打包並建立 GitHub release `v0.2.0`，附上安裝檔、`.blockmap`、`latest.yml` 與免安裝版 zip。安裝版依 `latest.yml` 自動更新；`latest.yml` 只列安裝檔，所以免安裝版只提示有新版，不會自動安裝。tag 與 `package.json` 的版本不一致時，發佈會失敗。

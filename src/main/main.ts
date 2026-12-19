@@ -1,4 +1,5 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, Tray, type Display } from 'electron';
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray, type Display } from 'electron';
+import fs from 'node:fs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { computeCounterPlan } from '../core/engine';
@@ -35,6 +36,9 @@ const DEV_SAVE_FRAME = devArg('--save-frame');
 let overlay: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let refreshTray: () => void = () => undefined;
+/** A newer release the portable build found; it cannot update itself, so the tray offers the download. */
+let newerVersion: string | null = null;
+const RELEASES_URL = 'https://github.com/YihongGao/poe2-conqueror-tool/releases/latest';
 let settings: Settings;
 let settingsFile: string;
 let roster: SavedRoster | null = null;
@@ -225,6 +229,9 @@ function buildTray(): void {
         click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }),
       });
     }
+    if (newerVersion) {
+      items.push({ type: 'separator' }, { label: t(lang, 'tray.update', { version: newerVersion }), click: () => void shell.openExternal(RELEASES_URL) });
+    }
     items.push({ type: 'separator' }, { label: t(lang, 'tray.quit'), click: () => app.quit() });
     tray?.setContextMenu(Menu.buildFromTemplate(items));
   };
@@ -251,12 +258,28 @@ function onSaveSettings(raw: unknown): SaveResult {
   return { ok: true, settings };
 }
 
+/** The NSIS installer leaves its uninstaller beside the exe; the portable zip has none. */
+function isInstalled(): boolean {
+  return fs.existsSync(path.join(path.dirname(process.execPath), `Uninstall ${app.getName()}.exe`));
+}
+
 async function checkForUpdates(): Promise<void> {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = await import('electron-updater');
     autoUpdater.on('error', (e) => log('update check failed', String(e)));
-    await autoUpdater.checkForUpdatesAndNotify();
+    if (isInstalled()) {
+      await autoUpdater.checkForUpdatesAndNotify();
+      return;
+    }
+    // The portable build only checks: installing the NSIS update would leave a second, installed copy.
+    autoUpdater.autoDownload = false;
+    const found = await autoUpdater.checkForUpdates();
+    if (!found?.isUpdateAvailable) return;
+    newerVersion = found.updateInfo.version;
+    log('update available (portable)', newerVersion);
+    refreshTray();
+    tray?.displayBalloon({ title: app.getName(), content: t(settings.language, 'tray.update', { version: newerVersion }) });
   } catch (e) {
     log('update check failed', String(e));
   }
