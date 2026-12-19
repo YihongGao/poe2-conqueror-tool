@@ -47,6 +47,11 @@
       "!dist/**/*.map"
     ],
     "icon": "build/icon.png",
+    "electronLanguages": [
+      "zh-TW",
+      "en-US"
+    ],
+    "compression": "maximum",
     "win": {
       "target": [
         {
