@@ -2,7 +2,7 @@
 // (fixtures/screenshots/army-NN.json), averages them per digit into src/core/glyphs.json and reports how
 // well templates built WITHOUT a fixture read that fixture (leave-one-fixture-out).
 import fs from 'node:fs';
-import { centreUnit, extractGlyphs, GLYPH_H, GLYPH_W, labelTextBox, type DigitTemplates } from '../src/core/digits';
+import { centreUnit, GLYPH_H, GLYPH_W, readCount, type DigitTemplates } from '../src/core/digits';
 import { cellRect, locateGrid } from '../src/core/locate';
 import { fixtureNumbers, screenshot, truthArmy } from './fixtureIo';
 
@@ -20,7 +20,8 @@ for (const n of fixtureNumbers()) {
   truthArmy(n).forEach((slot, s) => {
     if (!slot) return; // an empty cell has no count label
     const r = cellRect(grid, s);
-    const glyphs = extractGlyphs(frame, labelTextBox(r.x, r.y, grid.scale));
+    // The glyphs the recognizer itself reads, so a count wider than the text box is cut as it would be.
+    const glyphs = readCount(frame, r.x, r.y, grid.scale).glyphs;
     const digits = String(slot.count);
     if (glyphs.length !== digits.length) throw new Error(`army-${n} slot ${s}: ${glyphs.length} glyphs for "${digits}"`);
     glyphs.forEach((feature, i) => samples.push({ fixture: n, digit: Number(digits[i]), feature }));

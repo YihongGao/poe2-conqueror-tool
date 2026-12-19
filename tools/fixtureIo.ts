@@ -13,7 +13,10 @@ export const screenshot = (n: number) => readPng(`${stem(n)}.png`);
 /** The numbers of every screenshot that has a truth file, ascending. */
 export const fixtureNumbers = (): number[] =>
   fs.readdirSync(SHOTS).flatMap((f) => /^army-(\d+)\.json$/.exec(f)?.[1] ?? []).map(Number).sort((a, b) => a - b);
-export const truthArmy = (n: number) => (JSON.parse(fs.readFileSync(`${stem(n)}.json`, 'utf8')) as { army: EnemyArmy }).army;
+const truth = (n: number) => JSON.parse(fs.readFileSync(`${stem(n)}.json`, 'utf8')) as { army: EnemyArmy; minPower: number; siege: boolean };
+export const truthArmy = (n: number) => truth(n).army;
+/** The 需求 box under the panel: the least 戰力 our side needs to attack, and whether a Siege Weapon is required. */
+export const truthRequirement = (n: number) => ({ minPower: truth(n).minPower, siege: truth(n).siege });
 
 export function loadTable(): TroopTable {
   return JSON.parse(fs.readFileSync(path.join(root, 'data/troops.json'), 'utf8')) as TroopTable;

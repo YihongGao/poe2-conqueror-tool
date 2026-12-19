@@ -97,7 +97,7 @@ describe('pipeline', () => {
   const roster: SavedRoster = { scannedAt: '2026-12-19T00:00:00.000Z', troops: [{ troopId: 'jade_warrior', count: 19 }] };
   let planned: PlanOptions | null = null;
   const deps = (panel: boolean, rosterCells: { troopId: string; count: number }[] = []) => ({
-    recognize: () => ({ panel: panel ? { x: 10, y: 20, width: 30, height: 40 } : null, army: [], slots: [{ confidence: 0.9, score: 0.95, runnerUp: null, digits: { score: 0.9, margin: 0.3 } }, null] }),
+    recognize: () => ({ panel: panel ? { x: 10, y: 20, width: 30, height: 40 } : null, army: [], slots: [{ confidence: 0.9, score: 0.95, runnerUp: null, digits: { score: 0.9, margin: 0.3 } }, null], minPower: null, siege: false }),
     readRoster: () => rosterCells,
     plan: (_a: unknown, _t: unknown, o: PlanOptions) => ((planned = o), null),
     now: () => 0,

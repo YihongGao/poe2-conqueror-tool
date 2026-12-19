@@ -1,8 +1,8 @@
 // Screen recognition: finds the enemy army panel in a full game frame and reads its 8 slots
 // (troop and count). Pure TypeScript over RGBA pixels, no I/O.
-import { readCount } from './digits';
+import { readCount, readDigits } from './digits';
 import { resizeArea } from './image';
-import { CELL_INNER, cellRect, locateGrid } from './locate';
+import { CELL_INNER, CELL_OUTER, CELL_PITCH, cellRect, locateGrid, type Grid } from './locate';
 import type { EnemyArmy, Rgba } from './types';
 
 export interface Rect {
@@ -87,6 +87,10 @@ export interface Recognition {
   army: EnemyArmy;
   /** Parallel to `army`; null for empty slots. */
   slots: (SlotReading | null)[];
+  /** The 需求 box under the panel: the least 戰力 our side needs to attack, null when it could not be read. */
+  minPower: number | null;
+  /** The battle requires a Siege Weapon, which takes one of our back row's two middle slots. */
+  siege: boolean;
 }
 
 export function matchTroop(frame: Rgba, templates: PortraitTemplates, x: number, y: number, scale: number) {
@@ -109,14 +113,34 @@ export function matchTroop(frame: Rgba, templates: PortraitTemplates, x: number,
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
 /**
- * Calibrated on the nine fixtures (npm run calibrate, npm run glyphs): every correct portrait scored 0.795 or
- * more and the best wrong one never passed 0.689 (smallest margin 0.247), so 0.60 → 0 and 0.80 → 1. Correct
- * digits scored 0.778 or more with margin 0.266 or more when read by templates built without that screenshot.
+ * Calibrated on the twelve fixtures (npm run calibrate, npm run glyphs): every correct portrait scored 0.763 or
+ * more and the best wrong one never passed 0.689 (smallest margin 0.230), so 0.60 → 0 and 0.76 → 1, which keeps
+ * the best wrong portrait at 0.56, under the UI's 0.6. Correct digits scored 0.921 or more with margin 0.267 or
+ * more when read by templates built without that screenshot.
  */
 function confidence(troop: { best: number; second: number }, digits: { score: number; margin: number }): number {
-  const portrait = Math.min(clamp01((troop.best - 0.6) / 0.2), clamp01((troop.best - troop.second) / 0.2));
+  const portrait = Math.min(clamp01((troop.best - 0.6) / 0.16), clamp01((troop.best - troop.second) / 0.2));
   const count = Math.min(clamp01((digits.score - 0.5) / 0.2), clamp01(digits.margin / 0.15));
   return Math.min(portrait, count);
+}
+
+/**
+ * The 需求 number sits this far below the grid's bottom edge (3840×2160 px); a Siege Weapon line above it pushes it
+ * further down, so where it reads tells the two battles apart. Read on all twelve fixtures with the count glyphs.
+ */
+const REQUIREMENT = { dx: 320, w: 130, h: 36, plainDy: 98, siegeDy: 184 } as const;
+const REQUIREMENT_SCORE = 0.75;
+
+function readRequirement(frame: Rgba, grid: Grid): { minPower: number | null; siege: boolean } {
+  const bottom = grid.y + (CELL_PITCH.y + CELL_OUTER.h) * grid.scale;
+  const at = (dy: number) => {
+    const r = readDigits(frame, { x: Math.round(grid.x + REQUIREMENT.dx * grid.scale), y: Math.round(bottom + dy * grid.scale), w: Math.round(REQUIREMENT.w * grid.scale), h: Math.round(REQUIREMENT.h * grid.scale) });
+    return r.count !== null && r.score >= REQUIREMENT_SCORE ? r.count : null;
+  };
+  const plain = at(REQUIREMENT.plainDy);
+  if (plain !== null) return { minPower: plain, siege: false };
+  const siege = at(REQUIREMENT.siegeDy);
+  return { minPower: siege, siege: siege !== null };
 }
 
 /** A framed cell with no count and no clear portrait is an empty slot. */
@@ -126,7 +150,7 @@ export function recognizeArmy(frame: Rgba, templates: PortraitTemplates): Recogn
   const grid = locateGrid(frame);
   const army: EnemyArmy = Array(8).fill(null);
   const slots: (SlotReading | null)[] = Array(8).fill(null);
-  if (!grid) return { panel: null, army, slots };
+  if (!grid) return { panel: null, army, slots, minPower: null, siege: false };
   for (let s = 0; s < 8; s++) {
     if (!grid.present[s]) continue;
     const r = cellRect(grid, s);
@@ -143,5 +167,5 @@ export function recognizeArmy(frame: Rgba, templates: PortraitTemplates): Recogn
   }
   const last = cellRect(grid, 7);
   const first = cellRect(grid, 0);
-  return { panel: { x: first.x, y: first.y, width: last.x + last.w - first.x, height: last.y + last.h - first.y }, army, slots };
+  return { panel: { x: first.x, y: first.y, width: last.x + last.w - first.x, height: last.y + last.h - first.y }, army, slots, ...readRequirement(frame, grid) };
 }

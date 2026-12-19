@@ -8,6 +8,8 @@ import type { Rgba } from './types';
 /** The label's text area relative to the cell's outer frame at 3840×2160 (the box border is left out). */
 const TEXT = { dx: 48, dy: 96, w: 56, h: 25 } as const;
 const TEXT_LUMA = 120;
+/** The label's gold border is dimmer than the text in places. */
+const BORDER_LUMA = 60;
 /** Glyph feature size. */
 export const GLYPH_W = 12;
 export const GLYPH_H = 16;
@@ -77,7 +79,11 @@ interface Span {
 }
 
 /** Digit glyph feature vectors of the text inside `box`. */
-export function extractGlyphs(frame: Rgba, box: Box): Float32Array[] {
+/**
+ * `beyondLabel`: the box reaches past the label on both sides, so anything touching a side is outside the label (the
+ * portrait behind it) and a thin full-height line anywhere is the label's own border.
+ */
+export function extractGlyphs(frame: Rgba, box: Box, beyondLabel = false): Float32Array[] {
   const { x: tx, y: ty, w: tw, h: th } = box;
   const { data, width } = frame;
   const lum = new Float32Array(tw * th);
@@ -87,10 +93,20 @@ export function extractGlyphs(frame: Rgba, box: Box): Float32Array[] {
       lum[j * tw + i] = luma(data[p]!, data[p + 1]!, data[p + 2]!);
     }
   }
-  // Split on empty columns.
+  // Split on empty columns. Past the label, its border is a column lit nearly top to bottom (no digit is that tall
+  // in the box) that can touch a digit: it counts as empty, so the digit stays a span of its own.
+  const lit = (i: number) => {
+    let n = 0;
+    for (let j = 0; j < th; j++) if (lum[j * tw + i]! > BORDER_LUMA) n++;
+    return n;
+  };
   const spans: Span[] = [];
   let cur: Span | null = null;
   for (let i = 0; i < tw; i++) {
+    if (beyondLabel && lit(i) >= th * 0.8) {
+      cur = null;
+      continue;
+    }
     let y0 = -1, y1 = -1;
     for (let j = 0; j < th; j++) {
       if (lum[j * tw + i]! > TEXT_LUMA) {
@@ -112,7 +128,10 @@ export function extractGlyphs(frame: Rgba, box: Box): Float32Array[] {
   // The label box's light edge can slip into the crop when the grid is found a pixel off: a 1–2 px
   // line at the crop's side, often broken. No digit is that narrow (even a 1 has a wide foot).
   const edgeW = Math.max(2, (2 * th) / TEXT.h);
-  const isBoxEdge = (s: Span) => (s.x0 === 0 || s.x1 === tw - 1) && s.x1 - s.x0 + 1 <= edgeW;
+  const touchesSide = (s: Span) => s.x0 === 0 || s.x1 === tw - 1;
+  const isBoxEdge = beyondLabel
+    ? (s: Span) => touchesSide(s) || (s.x1 - s.x0 + 1 <= edgeW && s.y1 - s.y0 + 1 >= th * 0.8)
+    : (s: Span) => touchesSide(s) && s.x1 - s.x0 + 1 <= edgeW;
   for (let k = spans.length - 1; k >= 0; k--) if (isBoxEdge(spans[k]!)) spans.splice(k, 1);
   const tallest = Math.max(0, ...spans.map((s) => s.y1 - s.y0 + 1));
   const digits = spans.filter((s) => s.y1 - s.y0 + 1 >= tallest * 0.6);
@@ -154,12 +173,23 @@ function glyphFeature(lum: Float32Array, tw: number, th: number, sx: number, sy:
 }
 
 /** The count under an enemy-panel cell whose outer frame starts at (x, y). */
+/** How far a wide label ("3,170") can reach past the text box on each side, at 3840×2160. */
+const LABEL_GROWTH = 8;
+
+/**
+ * The count under an enemy-panel cell whose outer frame starts at (x, y). A count of four digits and a comma is wider
+ * than the text box and loses a digit's edge, so the label is read again past both sides, and the surer reading wins.
+ */
 export function readCount(frame: Rgba, x: number, y: number, scale: number): CountReading {
-  return readDigits(frame, labelTextBox(x, y, scale));
+  const box = labelTextBox(x, y, scale);
+  const grow = Math.round(LABEL_GROWTH * scale);
+  const inside = readDigits(frame, box);
+  const wide = readDigits(frame, { ...box, x: box.x - grow, w: box.w + 2 * grow }, digitTemplates, true);
+  return wide.score > inside.score ? wide : inside;
 }
 
-export function readDigits(frame: Rgba, box: Box, templates: DigitTemplates = digitTemplates): CountReading {
-  const glyphs = extractGlyphs(frame, box);
+export function readDigits(frame: Rgba, box: Box, templates: DigitTemplates = digitTemplates, beyondLabel = false): CountReading {
+  const glyphs = extractGlyphs(frame, box, beyondLabel);
   let text = '';
   let margin = 1;
   let score = 1;

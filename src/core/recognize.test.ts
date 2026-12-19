@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { fixtureNumbers, loadTemplates, screenshot, truthArmy } from '../../tools/fixtureIo';
+import { fixtureNumbers, loadTemplates, screenshot, truthArmy, truthRequirement } from '../../tools/fixtureIo';
 import { buildTemplates, recognizeArmy, type PortraitTemplates } from './recognize';
 
 const FIXTURES = fixtureNumbers();
@@ -17,6 +17,11 @@ describe('recognizeArmy on real 4K screenshots', () => {
     expect(rec.panel).not.toBeNull();
     expect(rec.army).toEqual(truth(n).army);
     for (const s of rec.slots) expect(s!.confidence).toBeGreaterThan(0.9);
+  });
+
+  it.each(FIXTURES)('army-%i reads the 需求 戰力 and whether a Siege Weapon is required', (n) => {
+    const rec = recognizeArmy(screenshot(n), templates);
+    expect({ minPower: rec.minPower, siege: rec.siege }).toEqual(truthRequirement(n));
   });
 
   // At 210% display scaling Electron reports 1829×1029 DIP, and a capture sized from it comes out

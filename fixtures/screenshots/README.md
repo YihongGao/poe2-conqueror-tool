@@ -6,6 +6,6 @@
 - 敵方陣容：檔名 `army-NN.png`。軍隊畫面（你的兵種）：檔名 `roster-NN.png`。
 - 最好涵蓋：不同陣營、前後排都有兵、有空格、數量為一位數與多位數。
 - 每張截圖的正確答案記在同名的 `.json`，由開發時對照截圖填寫，請玩家確認：
-  - `army-NN.json`：敵方 8 格的兵種 id 與數量，格序同 `EnemyArmy`。
+  - `army-NN.json`：敵方 8 格的兵種 id 與數量，格序同 `EnemyArmy`；`minPower` 是面板下方「需求」的開戰戰力，`siege` 表示是否需要投石機（Siege Weapon）。
   - `roster-NN.json`：畫面上每個有兵的格子，由上到下、由左到右。
 - 數字字形範本（`src/core/glyphs.json`）由這些截圖與答案產生：`npm run glyphs`。

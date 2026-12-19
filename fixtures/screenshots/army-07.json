@@ -33,5 +33,7 @@
    "count": 111
   }
  ],
- "unsure": []
+ "unsure": [],
+ "minPower": 15976,
+ "siege": true
 }
