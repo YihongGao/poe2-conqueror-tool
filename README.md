@@ -1,0 +1,46 @@
+# PoE2 征服者克制助手
+
+Path of Exile 2「瓦爾克拉斯征服者」的小工具：在地圖上打開敵方據點的面板後按熱鍵，自動辨識敵方 2×4 陣容與兵力，並在面板旁顯示克制陣型、推薦兵種與避雷清單。
+
+## 使用
+
+1. 下載最新版的 `Setup.exe` 並執行（一鍵安裝，不需要系統管理員權限）。
+   第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。安裝檔目前沒有程式碼簽章。
+2. 遊戲的顯示模式設為「無邊框視窗」（視窗化全螢幕）。獨佔全螢幕會蓋住 overlay。
+3. 在世界地圖上點開敵方據點，看到「敵方戰力」與 2×4 陣容後，按 **Ctrl+Shift+Q**。
+4. 結果面板會出現在敵方面板旁邊。辨識錯的格子可以點一下修正，推薦會立即重算。再按一次熱鍵或 Esc 關閉。
+
+設定（熱鍵、我方陣營、排除中立）在系統匣圖示的選單裡。
+
+目前支援：繁體中文客戶端、3840×2160。其他解析度與英文介面之後加入。
+
+## 這個工具做什麼、不做什麼
+
+- 只在你按熱鍵時截一次畫面，在本機辨識與計算，不上傳截圖。
+- 不送出任何鍵盤或滑鼠輸入給遊戲，不讀取遊戲記憶體。按一次熱鍵，遊戲裡不會發生任何動作。
+- 網路只用來檢查本工具的更新。
+- GGG 不為任何第三方工具背書，也不保證其是否被允許；本工具依照 GGG 對第三方工具「一次按鍵最多一個遊戲動作、不自動化」的原則設計為純顯示。疑問請洽 support@grindinggear.com。
+
+## 推薦邏輯
+
+依敵方各兵種的兵力權重（數量 × 戰力）計算陣容構成，對每個可用兵種打分：克制對方標籤（巨型、不死、野獸、人類、輕型）、抗遠程、抗物理、免疫不潔魔法、免疫目眩等加分；被對方克制的扣分；再依前後排與同列、相鄰的增益排出 2×4 陣型。規則參考 [SK POE2 planner](https://sk-poe2-planner.l-sk860722.workers.dev/#/conquerors) 的征服者頁面，程式與資料為本專案自行實作。
+
+## 資料來源與授權
+
+- 兵種資料與頭像來自 [poe2db.tw](https://poe2db.tw/tw/Conquerors_of_Wraeclast_league)（CC BY-NC-SA 3.0），見 `data/README.md`。
+- 遊戲名稱、文字與圖像屬於 Grinding Gear Games。本工具為非官方粉絲作品，與 GGG 無關。
+- 程式碼採 MIT 授權（`LICENSE`）；`data/` 內容沿用 CC BY-NC-SA 3.0。
+
+## 開發
+
+```bash
+npm install            # 也會下載 Electron
+npm start              # 建置並啟動
+npm test               # vitest
+npm run typecheck      # tsc
+npm run data           # 從 poe2db 重建 data/troops.json 與 data/portraits/
+npm run oracle         # 開發用：與 SK 網站的推薦結果對答案（不進 repo、不隨工具發佈）
+npm run package        # 產生 release/ 下的安裝檔
+```
+
+`fixtures/screenshots/` 是辨識用的 4K 遊戲截圖與正確答案。
