@@ -5,4 +5,4 @@ release/
 .audit/
 .claude/worktrees/
 *.log
-release-*/
+/release-*/
