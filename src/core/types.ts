@@ -24,6 +24,11 @@ export const TRAITS = [
   'immune_unholy', // cannot be damaged by unholy magic
   'immune_daze', // cannot be dazed
   'resist_lightning', // resistant to lightning damage
+  'resist_fire', // the next five come from data/elements.json (the game's tooltip icons), not from mod text
+  'resist_cold',
+  'vuln_fire', // takes 100% more damage from fire
+  'vuln_cold',
+  'vuln_lightning',
   'daze_close', // dazes closer enemy troops
   'daze_distant', // dazes distant enemy troops
   'snipe_back', // targets distant enemy troops

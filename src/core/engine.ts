@@ -39,8 +39,27 @@ function beats(t: Troop): string[] {
     ['immune_unholy', 'unholy'],
     ['immune_daze', 'daze'],
     ['resist_lightning', 'lightning'],
+    ['resist_fire', 'fire'],
+    ['resist_cold', 'cold'],
   ];
   for (const [trait, key] of defensive) if (t.traits.includes(trait)) out.push(key);
+  for (const e of ELEMENTS) if (t.traits.includes(e.dmg)) out.push(e.vuln);
+  return out;
+}
+
+/** Each element: the trait that deals it, the one that takes 100% more of it, the one that takes 50% less. */
+const ELEMENTS = [
+  { key: 'fire', dmg: 'dmg_fire', vuln: 'vuln_fire', resist: 'resist_fire' },
+  { key: 'cold', dmg: 'dmg_cold', vuln: 'vuln_cold', resist: 'resist_cold' },
+  { key: 'lightning', dmg: 'dmg_lightning', vuln: 'vuln_lightning', resist: 'resist_lightning' },
+] as const satisfies readonly { key: string; dmg: Trait; vuln: Trait; resist: Trait }[];
+
+/** What an enemy can beat in a troop besides its tags: the element it is weak to, the damage it deals. */
+function exposedKeys(t: Troop): string[] {
+  const out: string[] = ELEMENTS.filter((e) => t.traits.includes(e.vuln)).map((e) => e.vuln);
+  if (t.traits.includes('dmg_unholy')) out.push('unholy');
+  if (t.traits.includes('dmg_phys')) out.push('physical');
+  for (const e of ELEMENTS) if (t.traits.includes(e.dmg)) out.push(e.key);
   return out;
 }
 
@@ -110,6 +129,9 @@ const REASON_RULES: Rule[] = [
     above: 0.08,
     points: (w) => 75 * w,
   },
+  ...ELEMENTS.map(
+    (e): Rule => ({ key: e.vuln, applies: has(e.dmg), weight: (m) => m.traitShare(e.vuln), above: 0.05, points: (w) => 110 * w }),
+  ),
   { key: 'snipe_back', applies: has('snipe_back'), weight: (m) => m.stats.backShare, above: 0.2, points: (w) => 42 * w },
   { key: 'double_hit', applies: has('double_hit'), weight: () => 0.2, above: 0, points: () => 10 },
 ];
@@ -119,6 +141,7 @@ const WARNING_RULES: Rule[] = [
   { key: 'ranged', applies: (t) => t.tags.includes('ranged'), weight: warnTraitShare('anti_ranged'), above: 0.15, points: (w) => -55 * w },
   { key: 'unholy', applies: has('dmg_unholy'), weight: warnTraitShare('immune_unholy'), above: 0.1, points: (w) => -90 * w },
   { key: 'physical', applies: has('dmg_phys'), weight: warnTraitShare('phys_res'), above: 0.2, points: (w) => -45 * w },
+  ...ELEMENTS.map((e): Rule => ({ key: e.key, applies: has(e.dmg), weight: warnTraitShare(e.resist), above: 0.2, points: (w) => -45 * w })),
 ];
 
 const byWeightDesc = (a: ScoreNote, b: ScoreNote) => b.weight - a.weight;
@@ -138,8 +161,8 @@ function evaluate(t: Troop, stats: ArmyStats, focus: Focus = null, facing = fals
     const w = rule.weight(m);
     if (w > rule.above) fire(rule, w, reasons);
   }
-  // One warning per tag of the candidate that the enemy army beats, then the fixed ones.
-  for (const tag of t.tags) {
+  // One warning per tag or element weakness of the candidate that the enemy army beats (100% more damage), then the fixed ones.
+  for (const tag of [...t.tags, ...ELEMENTS.filter((e) => t.traits.includes(e.vuln)).map((e) => e.vuln)]) {
     const w = m.beatenShare(tag);
     if (w > 0.05) {
       score -= 105 * w;
@@ -213,11 +236,9 @@ function pickBest(candidates: Troop[], adjusted: (t: Troop) => number): Troop | 
   return best;
 }
 
-/** What an enemy troop beats in ours: our tags, and the damage its defensive traits blunt. */
+/** What an enemy troop beats in ours: our tags, the element we are weak to, and the damage its defensive traits blunt. */
 function weakKeys(t: Troop, foe: Troop): string[] {
-  const ours: string[] = [...t.tags];
-  if (t.traits.includes('dmg_unholy')) ours.push('unholy');
-  if (t.traits.includes('dmg_phys')) ours.push('physical');
+  const ours: string[] = [...t.tags, ...exposedKeys(t)];
   const theirs = beats(foe);
   return ours.filter((k) => theirs.includes(k));
 }

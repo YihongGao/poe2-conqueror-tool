@@ -1,6 +1,6 @@
 import { computeCounterPlan } from '../core/engine';
-import { slotKey, type CounterPlan, type EnemyArmy, type Lang, type PlanOptions, type Troop, type TroopTable } from '../core/types';
-import troopData from '../../data/troops.json';
+import { slotKey, type CounterPlan, type EnemyArmy, type Lang, type PlanOptions, type Troop } from '../core/types';
+import { TROOPS } from '../shared/troops';
 import { clampPanel, placePanel, type Size } from '../shared/geometry';
 import type { Api, AppInfo, ResultPayload, ShowEvent, UpdateStatus } from '../shared/ipc';
 import { DEFAULT_SETTINGS, MAX_MIN_OWNED, type Settings } from '../shared/settings';
@@ -17,7 +17,6 @@ declare global {
   }
 }
 
-const TROOPS = (troopData as TroopTable).troops;
 const TROOP_BY_ID = new Map<string, Troop>(TROOPS.map((x) => [x.id, x]));
 const api = window.api;
 const root = document.getElementById('root')!;

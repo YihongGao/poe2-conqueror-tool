@@ -194,6 +194,16 @@ describe('computeCounterPlan', () => {
     expect(plan.front[0]).toMatchObject({ troopId: 'azak_spearfighter', threat: { troopId: 'faridun_butcher', keys: ['human'] } });
   });
 
+  it('keeps a troop weak to fire out of the slot facing a fire archer, and names it when it cannot', () => {
+    // 艾茲麥神射手 shoots fire from the back of column 0; 古靈狙擊手 is weak to fire, 鐵之大奇術師 is not.
+    const fireproof = troops.map((t) => (t.id === 'gemling_sniper' ? { ...t, traits: [...t.traits, 'vuln_fire' as const] } : t));
+    const archers = army({ 0: ['ezomyte_sharpshooter', 400], 1: ['hedge_knight', 400] });
+    const both = computeCounterPlan(archers, fireproof, { ...all, owned: { gemling_sniper: 2000, iron_thaumaturgist: 2000 }, splitStacks: false })!;
+    expect(both.back[0]!.troopId).toBe('iron_thaumaturgist');
+    const alone = computeCounterPlan(archers, fireproof, { ...all, owned: { gemling_sniper: 2000 }, splitStacks: false })!;
+    expect(alone.back[0]).toMatchObject({ troopId: 'gemling_sniper', threat: { troopId: 'ezomyte_sharpshooter', keys: ['vuln_fire'] } });
+  });
+
   it('is deterministic and does not depend on the options object being reused', () => {
     const enemy = army({ 4: ['serpent_clan', 7], 7: ['faridun_tormentor', 3] });
     expect(computeCounterPlan(enemy, troops, all)).toEqual(computeCounterPlan(enemy, troops, { ...all }));

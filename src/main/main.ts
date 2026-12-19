@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { computeCounterPlan } from '../core/engine';
 import { buildTemplates, recognizeArmy, type PortraitTemplates } from '../core/recognize';
-import type { EnemyArmy, Rgba, TroopTable } from '../core/types';
-import troopData from '../../data/troops.json';
+import type { EnemyArmy, Rgba } from '../core/types';
+import { TROOPS } from '../shared/troops';
 import { CHANNEL, type AppInfo, type ShowEvent, type ResultPayload, type SaveResult, type UpdateStatus } from '../shared/ipc';
 import { isValidHotkey, parseSettings, type Settings } from '../shared/settings';
 import { t } from '../shared/strings';
@@ -16,7 +16,6 @@ import { recognizeRoster } from '../core/roster';
 import { planOptions, type SavedRoster } from '../shared/roster';
 import { createUpdater, edition, type Updater } from './updater';
 
-const TROOPS = (troopData as TroopTable).troops;
 const HIDE_MESSAGE_MS = 4000;
 
 // Dev flags exist only in unpackaged runs; an installed copy ignores them.
