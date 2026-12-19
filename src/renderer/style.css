@@ -135,6 +135,11 @@ header .hint { flex: 1; text-align: right; font-size: 0.78rem; color: var(--text
 .power { margin-left: 10px; font-size: 0.8rem; font-weight: 600; color: var(--good, #7fbf6a); }
 .section-title:not(.gold) .power { color: var(--text); }
 .power.weaker { color: var(--bad, #e06c5a); }
+.power.siege { margin-left: 2px; }
+.power.need { color: var(--text-muted); font-weight: 500; }
+.siege-chip { margin-left: 10px; padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: transparent; color: var(--text-muted); font-size: 0.74rem; cursor: pointer; }
+.siege-chip.on { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+.card.siege-risk { border: 2px dashed var(--warn); }
 .slot-actions { margin-top: auto; padding-top: 2px; display: flex; gap: 4px; }
 .slot-btn { white-space: nowrap; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgba(0, 0, 0, 0.35); color: var(--text-muted); font-size: 0.72rem; cursor: pointer; }
 .slot-btn:hover { background: var(--accent); color: var(--on-accent); }

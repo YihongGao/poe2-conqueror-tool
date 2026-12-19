@@ -184,6 +184,9 @@ const POWER_POINTS = 60;
 /** A slot share under enemy power / TOKEN_SHARE is a token stack: it fills a slot only when nothing else can. */
 const TOKEN_SHARE = 32;
 
+/** The back-row columns a Siege Weapon may take. */
+export const SIEGE_COLUMNS = [1, 2] as const;
+
 const BACK_BUFFS: Buff[] = ['front_invigorate', 'front_intangible', 'aligned_inspire', 'aligned_siphon'];
 const SUPPORT_BUFFS: Buff[] = ['front_invigorate', 'front_intangible', 'aligned_inspire'];
 
@@ -312,5 +315,12 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     .sort((a, b) => b.pct - a.pct);
 
   const myPower = owned === null ? null : [...slotsUsed.keys()].reduce((sum, id) => sum + stackPower(byId.get(id)!), 0);
-  return { totalPower: stats.totalPower, enemyPower, myPower, activeCount: stats.activeCount, breakdown, front, back, recommended, supports, avoid };
+  // The Siege Weapon takes back slot 1 or 2 (SIEGE_COLUMNS); count the one that costs more.
+  const slotsOf = (id: string) => [...front, ...back].filter((s) => s?.troopId === id).length;
+  const siegeLoss = (col: number): number => {
+    const s = back[col];
+    return s && slotsOf(s.troopId) === 1 ? stackPower(byId.get(s.troopId)!) : 0;
+  };
+  const siegePower = myPower === null || !options.siege ? null : myPower - Math.max(...SIEGE_COLUMNS.map(siegeLoss));
+  return { totalPower: stats.totalPower, enemyPower, myPower, siegePower, activeCount: stats.activeCount, breakdown, front, back, recommended, supports, avoid };
 }

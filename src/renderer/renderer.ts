@@ -35,6 +35,8 @@ let timingText = '';
 let pickerSlot: number | null = null;
 /** Troops the player turned down per formation slot (換一個); a new read of the enemy forgets them. */
 let skip: Record<string, string[]> = {};
+/** What the 需求 box of the battle on screen asks for; the player can flip the Siege Weapon if it was misread. */
+let battle: { minPower: number | null; siege: boolean } = { minPower: null, siege: false };
 let appInfo: AppInfo | null = null;
 /** Redraws the open settings panel's update line; null when the panel is closed. */
 let showUpdate: ((s: UpdateStatus) => void) | null = null;
@@ -160,7 +162,7 @@ async function applySettings(patch: Partial<Settings>): Promise<void> {
 
 function recompute(): void {
   try {
-    plan = computeCounterPlan(army, TROOPS, { ...options, skip });
+    plan = computeCounterPlan(army, TROOPS, { ...options, skip, siege: battle.siege });
   } catch (e) {
     console.error('recompute failed', e);
   }
@@ -194,6 +196,13 @@ const makeBody = (): HTMLElement =>
     onRestore: (row, col) => {
       const { [slotKey(row, col)]: _, ...rest } = skip;
       skip = rest;
+      recompute();
+      render();
+    },
+    minPower: battle.minPower,
+    siege: battle.siege,
+    onToggleSiege: () => {
+      battle = { ...battle, siege: !battle.siege };
       recompute();
       render();
     },
@@ -320,6 +329,7 @@ api.onShow(async (ev: ShowEvent) => {
     anchor = r.panel;
     hasResult = true;
     skip = {};
+    battle = { minPower: r.minPower, siege: r.siege };
     sheet = 'plan';
     pickerSlot = null;
     timingText = r.timings ? t(lang, 'timing.total', { ms: Math.round(r.timings.totalMs) }) : '';

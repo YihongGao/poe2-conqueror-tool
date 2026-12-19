@@ -20,6 +20,9 @@ export interface ResultPayload {
   panel: Rect | null;
   plan: CounterPlan | null;
   options: PlanOptions;
+  /** The 需求 box: the least 戰力 our side needs to attack (null when unread), and whether a Siege Weapon is required. */
+  minPower: number | null;
+  siege: boolean;
   /** The last roster read, whether or not the plan uses it. */
   roster: SavedRoster | null;
   screen: Size;

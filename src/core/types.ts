@@ -113,6 +113,11 @@ export interface CounterPlan {
   enemyPower: number;
   /** Ours with every owned unit of each formation troop sent in; null without a roster. */
   myPower: number | null;
+  /**
+   * In a siege battle, ours once the Siege Weapon takes the back-row middle slot that costs more: a troop only in
+   * that slot stays out, one that fills another slot too moves its units there. Null without a roster or siege.
+   */
+  siegePower: number | null;
   activeCount: number;
   /** Enemy composition by tag, percent of weighted power, largest first. */
   breakdown: { tag: Tag; pct: number }[];
@@ -136,6 +141,8 @@ export interface PlanOptions {
   splitStacks: boolean;
   /** Troops the player turned down for one formation slot (換一個), keyed by `slotKey`; absent means none. */
   skip?: Readonly<Record<string, readonly string[]>>;
+  /** The battle requires a Siege Weapon: it takes one of our back row's two middle slots, which one is random. */
+  siege?: boolean;
 }
 
 export type FormationRow = 'front' | 'back';

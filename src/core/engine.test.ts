@@ -163,6 +163,21 @@ describe('computeCounterPlan', () => {
     expect(token.front[0]!.troopId).not.toBe(plan.front[0]!.troopId);
   });
 
+  it('in a siege battle, leaves out the troop of the costlier middle back slot unless it fills another slot too', () => {
+    const power = (id: string) => troops.find((t) => t.id === id)!.power;
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: roster, siege: true })!;
+    const ids = slotIds(plan);
+    const loss = (col: number) => {
+      const id = plan.back[col]?.troopId;
+      return id && ids.filter((x) => x === id).length === 1 ? roster[id]! * power(id) : 0;
+    };
+    expect(plan.siegePower).toBe(plan.myPower! - Math.max(loss(1), loss(2)));
+    expect(computeCounterPlan(enemy, troops, { ...all, owned: roster })!.siegePower).toBeNull();
+    // One troop in every slot: whichever slot the Siege Weapon takes, its units move to the others.
+    const one = computeCounterPlan(enemy, troops, { ...all, owned: { jade_warrior: 19 }, siege: true })!;
+    expect(one.siegePower).toBe(one.myPower);
+  });
+
   it('is deterministic and does not depend on the options object being reused', () => {
     const enemy = army({ 4: ['serpent_clan', 7], 7: ['faridun_tormentor', 3] });
     expect(computeCounterPlan(enemy, troops, all)).toEqual(computeCounterPlan(enemy, troops, { ...all }));

@@ -1,6 +1,7 @@
 // Draws the result panel: enemy army, recommended formation, lists and the composition bar.
 import type { CounterPlan, EnemyArmy, FormationRow, FormationSlot, ScoredTroop, Tag, Troop } from '../core/types';
-import { noteText, t } from '../shared/strings';
+import { noteText, t, type StringKey } from '../shared/strings';
+import { SIEGE_COLUMNS } from '../core/engine';
 import type { Lang } from '../core/types';
 import type { SavedRoster } from '../shared/roster';
 import { h, portraitUrl } from './dom';
@@ -37,6 +38,11 @@ export interface ViewCtx {
   onNext: (row: FormationRow, col: number, troopId: string) => void;
   /** 還原: forget the turned-down troops of a slot. */
   onRestore: (row: FormationRow, col: number) => void;
+  /** The least 戰力 our side needs to attack, as the battle's 需求 box shows it; null when unread. */
+  minPower: number | null;
+  /** The battle requires a Siege Weapon (it takes back slot 1 or 2); the player can flip it. */
+  siege: boolean;
+  onToggleSiege: () => void;
 }
 
 function portrait(tr: Troop | undefined, cls = ''): HTMLElement {
@@ -80,6 +86,7 @@ function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
       const s = slots[col] ?? null;
       const tr = s ? c.troops.get(s.troopId) : undefined;
       const skipped = c.skipped(rowKey, col);
+      const siegeRisk = c.siege && rowKey === 'back' && (SIEGE_COLUMNS as readonly number[]).includes(col);
       const restore = (cls: string, label: string) =>
         h('button', { class: cls, title: t(c.lang, 'slot.restoreHint'), onclick: () => c.onRestore(rowKey, col) }, label);
       if (!s && skipped > 0) {
@@ -91,7 +98,10 @@ function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
         h(
           'div',
           // The reason (剋野獸, 抗物理…) is a tooltip: the card needs its room for 換一個.
-          { class: `card mine${s ? '' : ' blank'}${skipped > 0 ? ' swapped' : ''}`, title: s?.tagKey ? noteText(c.lang, 'chip', s.tagKey) : '' },
+          {
+            class: `card mine${s ? '' : ' blank'}${skipped > 0 ? ' swapped' : ''}${siegeRisk ? ' siege-risk' : ''}`,
+            title: [s?.tagKey ? noteText(c.lang, 'chip', s.tagKey) : '', siegeRisk ? t(c.lang, 'siege.slot') : ''].filter(Boolean).join('\n'),
+          },
           portrait(tr),
           h('div', { class: 'name' }, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
           s && c.owned && ownedBadge(c.lang, c.owned[s.troopId] ?? 0),
@@ -178,8 +188,32 @@ function breakdown(c: ViewCtx, plan: CounterPlan): HTMLElement {
 
 /** The scrolling body of the result panel. */
 /** 戰力 beside a board's title; ours is red when it falls short of the enemy's. */
-function powerTag(lang: Lang, power: number, key: 'power.mine' | 'power.enemy', weaker = false): HTMLElement {
-  return h('span', { class: `power${weaker ? ' weaker' : ''}` }, t(lang, key, { n: Math.round(power).toLocaleString('en-US') }));
+function powerTag(lang: Lang, power: number, key: StringKey, weaker = false, hint?: StringKey, kind = ''): HTMLElement {
+  return h('span', { class: `power${weaker ? ' weaker' : ''}${kind ? ` ${kind}` : ''}`, title: hint ? t(lang, hint) : '' }, t(lang, key, { n: Math.round(power).toLocaleString('en-US') }));
+}
+
+/**
+ * Our 戰力 beside the formation's title: all-in, and in a siege battle what is left once the Siege Weapon takes its
+ * slot. The number that counts (the siege one when there is one) turns red below the enemy's, with a warning below
+ * the 需求 to attack.
+ */
+function myPowerTags(c: ViewCtx, plan: CounterPlan): (HTMLElement | false)[] {
+  if (plan.myPower === null) return [];
+  const counts = plan.siegePower ?? plan.myPower;
+  return [
+    powerTag(c.lang, plan.myPower, 'power.mine', counts < plan.enemyPower, 'power.mineHint'),
+    // What the Siege Weapon leaves us, always in red: the number to keep clear of the enemy's.
+    plan.siegePower !== null && powerTag(c.lang, plan.siegePower, 'power.siege', true, 'power.siegeHint', 'siege'),
+    c.minPower !== null && counts < c.minPower && h('span', { class: 'power weaker' }, t(c.lang, 'power.belowMin')),
+  ];
+}
+
+function enemyPowerTags(c: ViewCtx, plan: CounterPlan | null): (HTMLElement | false | null)[] {
+  return [
+    plan && powerTag(c.lang, plan.enemyPower, 'power.enemy'),
+    c.minPower !== null && h('span', { class: 'power need' }, t(c.lang, 'power.min', { n: c.minPower.toLocaleString('en-US') })),
+    h('button', { class: `siege-chip${c.siege ? ' on' : ''}`, title: t(c.lang, 'siege.hint'), onclick: c.onToggleSiege }, t(c.lang, c.siege ? 'siege.on' : 'siege.off')),
+  ];
 }
 
 export function renderBody(c: ViewCtx): HTMLElement {
@@ -187,8 +221,8 @@ export function renderBody(c: ViewCtx): HTMLElement {
   const boards = h(
     'div',
     { class: 'boards' },
-    h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation'), plan?.myPower != null && powerTag(c.lang, plan.myPower, 'power.mine', plan.myPower < plan.enemyPower)), plan ? formationBoard(c, plan) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
-    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy'), plan && powerTag(c.lang, plan.enemyPower, 'power.enemy'), h('span', { class: 'section-hint' }, t(c.lang, 'section.enemyHint'))), enemyBoard(c)),
+    h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation'), ...(plan ? myPowerTags(c, plan) : [])), plan ? formationBoard(c, plan) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
+    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy'), ...enemyPowerTags(c, plan), h('span', { class: 'section-hint' }, t(c.lang, 'section.enemyHint'))), enemyBoard(c)),
   );
   const body = h('div', { class: 'body' }, boards);
   if (plan) {

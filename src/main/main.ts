@@ -175,6 +175,8 @@ function runFixture(file: string): void {
     panel: raw.panel ?? null,
     plan: raw.plan ?? null,
     options: raw.options ?? planOptions(settings, roster),
+    minPower: raw.minPower ?? null,
+    siege: raw.siege ?? false,
     roster: raw.roster ?? roster,
     screen: display.size,
     timings: raw.timings ?? null,

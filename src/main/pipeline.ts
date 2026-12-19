@@ -30,7 +30,7 @@ export function analyze(frame: Rgba, captureMs: number, screen: Size, troops: Tr
     return cells.length > 0 ? { kind: 'roster', roster: rosterFromCells(cells, deps.isoNow()) } : { kind: 'message', key: 'msg.noPanel' };
   }
   const options = planOptions(settings, roster);
-  const plan = deps.plan(rec.army, troops, options);
+  const plan = deps.plan(rec.army, troops, { ...options, siege: rec.siege });
   const t2 = deps.now();
   const timings = { captureMs, recognizeMs: t1 - t0, planMs: t2 - t1, totalMs: captureMs + (t2 - t0) };
   return {
@@ -41,6 +41,8 @@ export function analyze(frame: Rgba, captureMs: number, screen: Size, troops: Tr
       panel: frameRectToDip(rec.panel, frame, screen),
       plan,
       options,
+      minPower: rec.minPower,
+      siege: rec.siege,
       roster,
       screen,
       timings,
