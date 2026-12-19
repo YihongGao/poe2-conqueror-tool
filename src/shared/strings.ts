@@ -75,6 +75,7 @@ const tw = {
   'slot.nextHint': '換一個：這格不用這個兵種，推薦下一個選擇',
   'slot.restoreHint': '還原這格原本的推薦',
   'slot.noMore': '沒有其他選擇',
+  'slot.threat': '⚠ 弱點：對面的{foe}{what}',
   'slot.next': '⟳ 換一個',
   'slot.restore': '↶ 還原',
   'card.notOwned': '沒有',

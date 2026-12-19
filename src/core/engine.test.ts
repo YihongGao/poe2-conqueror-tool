@@ -178,6 +178,22 @@ describe('computeCounterPlan', () => {
     expect(one.siegePower).toBe(one.myPower);
   });
 
+  it('keeps a troop out of the slot facing an enemy that beats it, while another troop can take it', () => {
+    // 法里登屠斧 beats humans and stands in front of column 0 only; 阿札克長矛鬥士 is human, 黑木爆破手 is not.
+    const butcher = army({ 4: ['faridun_butcher', 300], 5: ['hedge_knight', 300] });
+    const owned = { azak_spearfighter: 2000, blackbark_demolisher: 2000 };
+    const plan = computeCounterPlan(butcher, troops, { ...all, owned, splitStacks: false })!;
+    expect(plan.front[0]!.troopId).toBe('blackbark_demolisher');
+    expect(plan.front[1]!.troopId).toBe('azak_spearfighter');
+    expect(plan.front.flatMap((slot) => (slot ? [slot.threat] : []))).toEqual([null, null]);
+  });
+
+  it('names the enemy a slot faces when it beats the troop there', () => {
+    const butcher = army({ 4: ['faridun_butcher', 300] });
+    const plan = computeCounterPlan(butcher, troops, { ...all, owned: { azak_spearfighter: 2000 }, splitStacks: false })!;
+    expect(plan.front[0]).toMatchObject({ troopId: 'azak_spearfighter', threat: { troopId: 'faridun_butcher', keys: ['human'] } });
+  });
+
   it('is deterministic and does not depend on the options object being reused', () => {
     const enemy = army({ 4: ['serpent_clan', 7], 7: ['faridun_tormentor', 3] });
     expect(computeCounterPlan(enemy, troops, all)).toEqual(computeCounterPlan(enemy, troops, { ...all }));

@@ -105,6 +105,8 @@ export interface FormationSlot {
   troopId: string;
   /** The key that best explains the pick: a reason key or a buff. */
   tagKey: string | null;
+  /** The enemy troop this slot faces when it beats ours, and what it beats it with (chip keys); null when none does. */
+  threat: { troopId: string; keys: string[] } | null;
 }
 
 export interface CounterPlan {

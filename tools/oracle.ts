@@ -2,7 +2,8 @@
 // next to ours on the same random armies and reports where they differ. Never imported by src/.
 //   npm run oracle -- [--n 2000] [--seed 1] [--self] [--show 5]
 // --self runs SK's function on OUR data converted to SK's shape, to tell data differences
-// from logic differences.
+// from logic differences. The lists match SK; the formation does not on purpose: a slot judges
+// what beats it by the enemy it faces (front about 92%, back about 75% agree, seed 3).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

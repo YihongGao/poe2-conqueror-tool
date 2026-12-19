@@ -5,7 +5,7 @@
 // candidate, how much of the enemy army it speaks to (its weight), the weight it must exceed, and
 // how many points that weight is worth. Adding or tuning a rule is one row.
 import { COUNTER_TAGS, slotKey } from './types';
-import type { Buff, CounterPlan, EnemyArmy, FormationRow, PlanOptions, ScoreNote, ScoredTroop, Tag, Trait, Troop } from './types';
+import type { Buff, CounterPlan, EnemyArmy, FormationRow, FormationSlot, PlanOptions, ScoreNote, ScoredTroop, Tag, Trait, Troop } from './types';
 
 /** Everything the rules read about the enemy army. Shares are fractions of the weighted army, 0..1. */
 interface ArmyStats {
@@ -48,18 +48,27 @@ function beats(t: Troop): string[] {
 const FOCUS_DISCOUNT = 0.45;
 
 interface Measure {
-  /** Army share of enemy troops that beat `key`. */
+  /** Army share of enemy troops that beat `key`; with a facing focus, the focus in full and the rest discounted. */
   beatenShare: (key: string) => number;
+  /** Trait share for the warnings: the whole army, or with a facing focus the focus in full and the rest discounted. */
+  warnTraitShare: (key: string) => number;
   tagShare: (key: string) => number;
   traitShare: (key: string) => number;
   stats: ArmyStats;
 }
 
-function measure(stats: ArmyStats, focus: Focus): Measure {
+/**
+ * `facing`: the warnings, too, see the focus column. SK judges what beats a troop over the whole army; a formation
+ * slot only meets the enemy it faces, so there a troop is weak when that enemy beats it, and only a little when the
+ * rest of the army does.
+ */
+function measure(stats: ArmyStats, focus: Focus, facing = false): Measure {
   const share = (m: Map<string, number>, k: string) => (stats.totalWeight > 0 ? (m.get(k) ?? 0) / stats.totalWeight : 0);
+  const facingFocus = facing ? focus : null;
   return {
     stats,
-    beatenShare: (k) => share(stats.counterWeight, k),
+    beatenShare: (k) => (facingFocus ? (beats(facingFocus).includes(k) ? 1 : share(stats.counterWeight, k) * FOCUS_DISCOUNT) : share(stats.counterWeight, k)),
+    warnTraitShare: (k) => (facingFocus ? (facingFocus.traits.includes(k as Trait) ? 1 : share(stats.traitWeight, k) * FOCUS_DISCOUNT) : share(stats.traitWeight, k)),
     tagShare: (k) => (focus ? (focus.tags.includes(k as Tag) ? 1 : share(stats.tagWeight, k) * FOCUS_DISCOUNT) : share(stats.tagWeight, k)),
     traitShare: (k) => (focus ? (focus.traits.includes(k as Trait) ? 1 : share(stats.traitWeight, k) * FOCUS_DISCOUNT) : share(stats.traitWeight, k)),
   };
@@ -76,8 +85,8 @@ interface Rule {
 }
 
 const has = (trait: Trait) => (t: Troop) => t.traits.includes(trait);
-/** Whole-army trait share, ignoring any focus. */
-const armyTraitShare = (k: string) => (m: Measure) => (m.stats.totalWeight > 0 ? (m.stats.traitWeight.get(k) ?? 0) / m.stats.totalWeight : 0);
+/** Trait share for a warning: the whole army, unless a formation slot measures what it faces. */
+const warnTraitShare = (k: string) => (m: Measure) => m.warnTraitShare(k);
 
 /** Reasons, in SK's order. Weights see the focus column when there is one. */
 const REASON_RULES: Rule[] = [
@@ -105,17 +114,17 @@ const REASON_RULES: Rule[] = [
   { key: 'double_hit', applies: has('double_hit'), weight: () => 0.2, above: 0, points: () => 10 },
 ];
 
-/** Warnings: what the enemy army is built to beat in this candidate. Always the whole army, never the focus. */
+/** Warnings: what the enemy army is built to beat in this candidate. The whole army, except in a formation slot (see measure). */
 const WARNING_RULES: Rule[] = [
-  { key: 'ranged', applies: (t) => t.tags.includes('ranged'), weight: armyTraitShare('anti_ranged'), above: 0.15, points: (w) => -55 * w },
-  { key: 'unholy', applies: has('dmg_unholy'), weight: armyTraitShare('immune_unholy'), above: 0.1, points: (w) => -90 * w },
-  { key: 'physical', applies: has('dmg_phys'), weight: armyTraitShare('phys_res'), above: 0.2, points: (w) => -45 * w },
+  { key: 'ranged', applies: (t) => t.tags.includes('ranged'), weight: warnTraitShare('anti_ranged'), above: 0.15, points: (w) => -55 * w },
+  { key: 'unholy', applies: has('dmg_unholy'), weight: warnTraitShare('immune_unholy'), above: 0.1, points: (w) => -90 * w },
+  { key: 'physical', applies: has('dmg_phys'), weight: warnTraitShare('phys_res'), above: 0.2, points: (w) => -45 * w },
 ];
 
 const byWeightDesc = (a: ScoreNote, b: ScoreNote) => b.weight - a.weight;
 
-function evaluate(t: Troop, stats: ArmyStats, focus: Focus = null): ScoredTroop {
-  const m = measure(stats, focus);
+function evaluate(t: Troop, stats: ArmyStats, focus: Focus = null, facing = false): ScoredTroop {
+  const m = measure(stats, focus, facing);
   let score = 0;
   const reasons: ScoreNote[] = [];
   const warnings: ScoreNote[] = [];
@@ -204,6 +213,20 @@ function pickBest(candidates: Troop[], adjusted: (t: Troop) => number): Troop | 
   return best;
 }
 
+/** What an enemy troop beats in ours: our tags, and the damage its defensive traits blunt. */
+function weakKeys(t: Troop, foe: Troop): string[] {
+  const ours: string[] = [...t.tags];
+  if (t.traits.includes('dmg_unholy')) ours.push('unholy');
+  if (t.traits.includes('dmg_phys')) ours.push('physical');
+  const theirs = beats(foe);
+  return ours.filter((k) => theirs.includes(k));
+}
+
+const threat = (t: Troop, foe: Troop | null): FormationSlot['threat'] => {
+  const keys = foe ? weakKeys(t, foe) : [];
+  return foe && keys.length > 0 ? { troopId: foe.id, keys } : null;
+};
+
 /** Returns null when the army has no troops. */
 export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: PlanOptions): CounterPlan | null {
   const byId = new Map(troops.map((t) => [t.id, t]));
@@ -281,20 +304,20 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
 
     const frontEvals = new Map<string, ScoredTroop>();
     const bestF = pickBest(candidates(frontPool, 'front', col), (t) => {
-      const ev = evaluate(t, stats, focus);
+      const ev = evaluate(t, stats, focus, true);
       frontEvals.set(t.id, ev);
       return ev.score + powerBonus(t) - 14 * (usedFront.get(t.id) ?? 0);
     });
     if (bestF) {
       usedFront.set(bestF.id, (usedFront.get(bestF.id) ?? 0) + 1);
       take(bestF);
-      front.push({ troopId: bestF.id, tagKey: frontEvals.get(bestF.id)!.reasons[0]?.key ?? bestF.buffs[0] ?? null });
+      front.push({ troopId: bestF.id, tagKey: frontEvals.get(bestF.id)!.reasons[0]?.key ?? bestF.buffs[0] ?? null, threat: threat(bestF, focus) });
     } else front.push(null);
 
     const wantSupport = col === 1 || col === 2;
     const backEvals = new Map<string, ScoredTroop>();
     const bestB = pickBest(candidates(backPool, 'back', col), (t) => {
-      const ev = evaluate(t, stats, eBack ?? focus);
+      const ev = evaluate(t, stats, eBack ?? focus, true);
       backEvals.set(t.id, ev);
       let bonus = 0;
       if (wantSupport && t.buffs.some((b) => SUPPORT_BUFFS.includes(b))) bonus += 38;
@@ -305,7 +328,7 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
       usedBack.set(bestB.id, (usedBack.get(bestB.id) ?? 0) + 1);
       take(bestB);
       const buff = bestB.buffs[0];
-      back.push({ troopId: bestB.id, tagKey: wantSupport && buff ? buff : (backEvals.get(bestB.id)!.reasons[0]?.key ?? buff ?? null) });
+      back.push({ troopId: bestB.id, tagKey: wantSupport && buff ? buff : (backEvals.get(bestB.id)!.reasons[0]?.key ?? buff ?? null), threat: threat(bestB, eBack ?? focus) });
     } else back.push(null);
   }
 
