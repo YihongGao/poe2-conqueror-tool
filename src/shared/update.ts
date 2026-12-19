@@ -1,4 +1,8 @@
 import type { Edition, UpdateStatus } from './ipc';
+
+/** What the one update button does: download and restart (installed build) or open the releases page (portable). */
+export type UpdateAction = 'install' | 'download';
+const actionFor = (edition: Edition): UpdateAction => (edition === 'installed' ? 'install' : 'download');
 import type { StringKey } from './strings';
 
 /** What the settings panel shows for an update status: a line of text and at most one action. */
@@ -6,12 +10,13 @@ export interface UpdateLine {
   /** Null before the first check: nothing to say yet. */
   key: StringKey | null;
   version?: string;
-  action: 'restart' | 'download' | null;
+  percent?: number;
+  action: UpdateAction | null;
   /** The check button is off while a check or a download runs, and when there is nothing to check. */
   canCheck: boolean;
 }
 
-export function updateLine(s: UpdateStatus): UpdateLine {
+export function updateLine(s: UpdateStatus, edition: Edition): UpdateLine {
   switch (s.state) {
     case 'idle':
       return { key: null, action: null, canCheck: true };
@@ -20,11 +25,11 @@ export function updateLine(s: UpdateStatus): UpdateLine {
     case 'latest':
       return { key: 'update.latest', action: null, canCheck: true };
     case 'downloading':
-      return { key: 'update.downloading', version: s.version, action: null, canCheck: false };
+      return { key: 'update.downloading', version: s.version, percent: s.percent, action: null, canCheck: false };
     case 'ready':
-      return { key: 'update.ready', version: s.version, action: 'restart', canCheck: false };
+      return { key: 'update.ready', version: s.version, action: null, canCheck: false };
     case 'available':
-      return { key: 'update.available', version: s.version, action: 'download', canCheck: true };
+      return { key: 'update.available', version: s.version, action: actionFor(edition), canCheck: true };
     case 'error':
       return { key: 'update.error', action: null, canCheck: true };
     case 'unsupported':
@@ -32,19 +37,14 @@ export function updateLine(s: UpdateStatus): UpdateLine {
   }
 }
 
-/** The bar at the top of the panel once a newer version is waiting, until the player puts it off for that version. */
-export interface UpdatePrompt {
-  key: StringKey;
-  version: string;
-  action: 'restart' | 'download';
-}
-
-export function updatePrompt(s: UpdateStatus, putOff: string | null): UpdatePrompt | null {
-  if (s.state !== 'ready' && s.state !== 'available') return null;
-  if (s.version === putOff) return null;
-  return s.state === 'ready'
-    ? { key: 'prompt.ready', version: s.version, action: 'restart' }
-    : { key: 'prompt.available', version: s.version, action: 'download' };
+/**
+ * The bar at the top of the panel: a newer version is out (until the player puts it off for that version), or the
+ * update the player asked for is downloading. Null when there is nothing to say.
+ */
+export function updatePrompt(s: UpdateStatus, edition: Edition, putOff: string | null): UpdateLine | null {
+  if (s.state === 'available' && s.version === putOff) return null;
+  if (s.state !== 'available' && s.state !== 'downloading' && s.state !== 'ready') return null;
+  return updateLine(s, edition);
 }
 
 export const EDITION_KEY: Record<Edition, StringKey> = {

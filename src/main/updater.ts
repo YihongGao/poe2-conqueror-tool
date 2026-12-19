@@ -1,5 +1,5 @@
-// Checks the GitHub releases for a newer version, at startup and when the player asks.
-// The installed build downloads it and installs it on quit (or right away, when asked). The portable
+// Checks the GitHub releases for a newer version, at startup and when the player asks, and only says so.
+// When the player asks for the update, the installed build downloads it and restarts into it. The portable
 // build cannot update itself: installing the NSIS update would leave a second, installed copy. It only
 // reports the version, and the player downloads it from the releases page.
 import { app, shell } from 'electron';
@@ -19,7 +19,7 @@ export interface Updater {
   status(): UpdateStatus;
   /** Checks now, unless a check is running (then it waits for that one) or an update is already downloaded. */
   check(): Promise<UpdateStatus>;
-  /** Installs a downloaded update and restarts, or opens the releases page for the portable build. */
+  /** Downloads the newer version and restarts into it, or opens the releases page for the portable build. */
   apply(): void;
 }
 
@@ -38,8 +38,15 @@ export function createUpdater(onChange: (s: UpdateStatus) => void, log: (msg: st
   const load = async () => {
     if (updater) return updater;
     const { autoUpdater } = await import('electron-updater');
-    autoUpdater.autoDownload = kind === 'installed';
-    autoUpdater.on('update-downloaded', (info) => set({ state: 'ready', version: info.version }));
+    autoUpdater.autoDownload = false;
+    autoUpdater.on('download-progress', (p) => {
+      if (status.state === 'downloading') set({ ...status, percent: Math.floor(p.percent) });
+    });
+    autoUpdater.on('update-downloaded', (info) => {
+      set({ state: 'ready', version: info.version });
+      // Silent: the assisted installer would otherwise show its pages again; then start the new version.
+      autoUpdater.quitAndInstall(true, true);
+    });
     autoUpdater.on('error', (e) => log('updater error', String(e)));
     updater = autoUpdater;
     return autoUpdater;
@@ -54,7 +61,7 @@ export function createUpdater(onChange: (s: UpdateStatus) => void, log: (msg: st
       if (!found?.isUpdateAvailable) return set({ state: 'latest' });
       const version = found.updateInfo.version;
       log('update available', { version, edition: kind });
-      return set(kind === 'installed' ? { state: 'downloading', version } : { state: 'available', version });
+      return set({ state: 'available', version });
     } catch (e) {
       log('update check failed', String(e));
       return set({ state: 'error' });
@@ -64,14 +71,21 @@ export function createUpdater(onChange: (s: UpdateStatus) => void, log: (msg: st
   return {
     status: () => status,
     check() {
-      if (status.state === 'unsupported' || status.state === 'ready') return Promise.resolve(status);
+      if (status.state === 'unsupported' || status.state === 'downloading' || status.state === 'ready') return Promise.resolve(status);
       running ??= run().finally(() => (running = null));
       return running;
     },
     apply() {
-      // Silent: the assisted installer would otherwise show its pages again; then start the new version.
-      if (status.state === 'ready') updater?.quitAndInstall(true, true);
-      else if (status.state === 'available') void shell.openExternal(RELEASES_URL);
+      if (status.state !== 'available') return;
+      if (kind !== 'installed') return void shell.openExternal(RELEASES_URL);
+      const version = status.version;
+      set({ state: 'downloading', version, percent: 0 });
+      void load()
+        .then((u) => u.downloadUpdate())
+        .catch((e) => {
+          log('update download failed', String(e));
+          set({ state: 'error' });
+        });
     },
   };
 }

@@ -31,7 +31,7 @@ const DEV_FIXTURE = devArg('--plan-fixture');
 const DEV_CAPTURE = !app.isPackaged && process.argv.includes('--capture');
 /** Saves the captured frame as PNG, to check what the recognizer saw. */
 const DEV_SAVE_FRAME = devArg('--save-frame');
-/** Acts as if this version were downloaded and waiting, to see the update prompt in a dev run. */
+/** Acts as an installed build that finds this version, to see the update prompt in a dev run. */
 const DEV_UPDATE = devArg('--fake-update');
 
 let overlay: BrowserWindow | null = null;
@@ -248,8 +248,8 @@ function buildTray(): void {
       });
     }
     const u = updater?.status();
-    if (u?.state === 'available' || u?.state === 'ready') {
-      const key = u.state === 'ready' ? 'tray.updateReady' : 'tray.update';
+    if (u?.state === 'available') {
+      const key = edition() === 'installed' ? 'tray.update' : 'tray.updatePortable';
       items.push({ type: 'separator' }, { label: t(lang, key, { version: u.version }), click: () => updater?.apply() });
     }
     items.push({ type: 'separator' }, { label: t(lang, 'tray.quit'), click: () => app.quit() });
@@ -278,19 +278,30 @@ function onSaveSettings(raw: unknown): SaveResult {
   return { ok: true, settings };
 }
 
-/** Keeps the tray and an open settings panel in step with the updater; says so once when a newer version is found. */
+/** Keeps the tray and the panel in step with the updater; says so once when a newer version is found. */
+let announced: string | null = null;
 function onUpdateStatus(s: UpdateStatus): void {
   refreshTray();
   overlay?.webContents.send(CHANNEL.update, s);
-  if (s.state === 'available' || s.state === 'ready') {
-    const key = s.state === 'ready' ? 'tray.updateReady' : 'tray.update';
+  if (s.state === 'available' && s.version !== announced) {
+    announced = s.version;
+    const key = edition() === 'installed' ? 'tray.update' : 'tray.updatePortable';
     tray?.displayBalloon({ title: app.getName(), content: t(settings.language, key, { version: s.version }) });
   }
 }
 
+/** A dev stand-in that finds `version` and, when asked, "downloads" it in a few steps without restarting. */
 function fakeUpdater(version: string): Updater {
-  const s: UpdateStatus = { state: 'ready', version };
-  return { status: () => s, check: async () => s, apply: () => log('fake update apply', version) };
+  let s: UpdateStatus = { state: 'available', version };
+  const set = (next: UpdateStatus) => ((s = next), onUpdateStatus(next));
+  return {
+    status: () => s,
+    check: async () => s,
+    apply: () => {
+      if (s.state !== 'available') return;
+      [0, 35, 70, 100].forEach((percent, i) => setTimeout(() => set(percent < 100 ? { state: 'downloading', version, percent } : { state: 'ready', version }), i * 700));
+    },
+  };
 }
 
 app.whenReady().then(() => {
@@ -304,7 +315,7 @@ app.whenReady().then(() => {
   buildTray();
 
   ipcMain.handle(CHANNEL.getSettings, () => settings);
-  ipcMain.handle(CHANNEL.appInfo, (): AppInfo => ({ version: app.getVersion(), edition: edition(), update: updater!.status() }));
+  ipcMain.handle(CHANNEL.appInfo, (): AppInfo => ({ version: app.getVersion(), edition: DEV_UPDATE ? 'installed' : edition(), update: updater!.status() }));
   ipcMain.handle(CHANNEL.checkUpdate, () => updater!.check());
   ipcMain.on(CHANNEL.applyUpdate, () => updater?.apply());
   ipcMain.handle(CHANNEL.saveSettings, (_e, raw) => onSaveSettings(raw));

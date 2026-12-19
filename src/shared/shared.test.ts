@@ -149,31 +149,35 @@ describe('saved roster', () => {
 });
 
 describe('update prompt', () => {
-  it('asks to restart into a downloaded version, or to download one for the portable build', () => {
-    expect(updatePrompt({ state: 'ready', version: '0.2.0' }, null)).toEqual({ key: 'prompt.ready', version: '0.2.0', action: 'restart' });
-    expect(updatePrompt({ state: 'available', version: '0.2.0' }, null)).toEqual({ key: 'prompt.available', version: '0.2.0', action: 'download' });
+  const found = { state: 'available', version: '0.2.0' } as const;
+
+  it('tells the player a newer version is out and lets the build take it: install, or open the download page', () => {
+    expect(updatePrompt(found, 'installed', null)).toMatchObject({ key: 'update.available', version: '0.2.0', action: 'install' });
+    expect(updatePrompt(found, 'portable', null)).toMatchObject({ key: 'update.available', version: '0.2.0', action: 'download' });
   });
 
-  it('stays quiet for a version put off, but not for a newer one', () => {
-    expect(updatePrompt({ state: 'ready', version: '0.2.0' }, '0.2.0')).toBeNull();
-    expect(updatePrompt({ state: 'ready', version: '0.2.1' }, '0.2.0')).not.toBeNull();
+  it('shows the download the player asked for, with no button to press twice', () => {
+    expect(updatePrompt({ state: 'downloading', version: '0.2.0', percent: 40 }, 'installed', null)).toMatchObject({ key: 'update.downloading', percent: 40, action: null });
+    expect(updatePrompt({ state: 'ready', version: '0.2.0' }, 'installed', null)).toMatchObject({ key: 'update.ready', action: null });
   });
 
-  it('stays quiet while nothing is waiting', () => {
-    for (const s of [{ state: 'idle' }, { state: 'checking' }, { state: 'latest' }, { state: 'downloading', version: '0.2.0' }, { state: 'error' }] as const) expect(updatePrompt(s, null)).toBeNull();
+  it('stays quiet for a version put off, but not for a newer one or once the player asked for it', () => {
+    expect(updatePrompt(found, 'installed', '0.2.0')).toBeNull();
+    expect(updatePrompt({ state: 'available', version: '0.2.1' }, 'installed', '0.2.0')).not.toBeNull();
+    expect(updatePrompt({ state: 'downloading', version: '0.2.0', percent: 0 }, 'installed', '0.2.0')).not.toBeNull();
+  });
+
+  it('stays quiet while nothing is out', () => {
+    for (const s of [{ state: 'idle' }, { state: 'checking' }, { state: 'latest' }, { state: 'error' }, { state: 'unsupported' }] as const) expect(updatePrompt(s, 'installed', null)).toBeNull();
   });
 });
 
 describe('update line', () => {
-  it('offers one action that matches what the build can do', () => {
-    expect(updateLine({ state: 'ready', version: '0.2.0' })).toMatchObject({ action: 'restart', canCheck: false, version: '0.2.0' });
-    expect(updateLine({ state: 'available', version: '0.2.0' })).toMatchObject({ action: 'download', canCheck: true });
-    expect(updateLine({ state: 'downloading', version: '0.2.0' })).toMatchObject({ action: null, canCheck: false });
-  });
-
-  it('lets the player check again after an answer or a failure, but not during a check or in a dev run', () => {
-    for (const state of ['idle', 'latest', 'error'] as const) expect(updateLine({ state }).canCheck).toBe(true);
-    for (const state of ['checking', 'unsupported'] as const) expect(updateLine({ state }).canCheck).toBe(false);
+  it('lets the player check again after an answer or a failure, but not during a check, a download or in a dev run', () => {
+    for (const state of ['idle', 'latest', 'error'] as const) expect(updateLine({ state }, 'installed').canCheck).toBe(true);
+    for (const state of ['checking', 'unsupported'] as const) expect(updateLine({ state }, 'installed').canCheck).toBe(false);
+    expect(updateLine({ state: 'available', version: '0.2.0' }, 'installed').canCheck).toBe(true);
+    expect(updateLine({ state: 'downloading', version: '0.2.0', percent: 10 }, 'installed').canCheck).toBe(false);
   });
 });
 

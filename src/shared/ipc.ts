@@ -44,12 +44,12 @@ export type UpdateStatus =
   | { state: 'idle' }
   | { state: 'checking' }
   | { state: 'latest' }
-  /** Installed build: the newer version is downloading. */
-  | { state: 'downloading'; version: string }
-  /** Installed build: downloaded, installs on quit or on apply. */
-  | { state: 'ready'; version: string }
-  /** Portable build: a newer version is on the releases page. */
+  /** A newer version is out. Nothing is downloaded until the player asks: the installed build then updates itself, the portable one opens the releases page. */
   | { state: 'available'; version: string }
+  /** Installed build: the player asked for the update and it is downloading; it restarts into it when done. */
+  | { state: 'downloading'; version: string; percent: number }
+  /** Installed build: downloaded and restarting into it. */
+  | { state: 'ready'; version: string }
   | { state: 'error' }
   /** A dev run has no releases to compare with. */
   | { state: 'unsupported' };

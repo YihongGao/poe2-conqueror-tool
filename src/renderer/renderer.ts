@@ -115,17 +115,27 @@ function sheetTabs(): HTMLElement {
   return h('nav', { class: 'tabs' }, tab('plan', 'sheet.plan'), tab('roster', 'sheet.roster'));
 }
 
-/** Says at the top of the panel that a newer version is waiting, with the one click that takes it. */
+/** Says at the top of the panel that a newer version is out, and lets the player take it now or later. */
 function updateBar(): HTMLElement | null {
-  const p = appInfo && updatePrompt(appInfo.update, putOff);
-  if (!p) return null;
+  const p = appInfo && updatePrompt(appInfo.update, appInfo.edition, putOff);
+  if (!p?.key) return null;
+  const version = p.version ?? '';
   return h(
     'div',
     { class: 'update-bar' },
-    h('span', {}, t(lang, p.key, { version: p.version })),
-    h('button', { class: 'btn primary', onclick: () => api.applyUpdate() }, t(lang, p.action === 'restart' ? 'update.restart' : 'update.download')),
-    h('button', { class: 'btn', onclick: () => ((putOff = p.version), render()) }, t(lang, 'prompt.later')),
+    h('span', {}, t(lang, p.key, { version, percent: p.percent ?? 0 })),
+    p.action && h('button', { class: 'btn primary', onclick: () => api.applyUpdate() }, t(lang, p.action === 'install' ? 'update.install' : 'update.download')),
+    p.action && h('button', { class: 'btn', onclick: () => ((putOff = version), refreshUpdateBar()) }, t(lang, 'prompt.later')),
   );
+}
+
+/** Redraws the update bar of the panel on show, as the download moves on. */
+function refreshUpdateBar(): void {
+  const header = root.querySelector('main.panel:not(.settings-panel) > header');
+  if (!header) return;
+  header.parentElement!.querySelector(':scope > .update-bar')?.remove();
+  const bar = updateBar();
+  if (bar) header.after(bar);
 }
 
 function frame(...children: (Node | null)[]): HTMLElement {
@@ -325,6 +335,7 @@ function showSettings(error: string | null): void {
 api.onUpdate((s) => {
   if (appInfo) appInfo = { ...appInfo, update: s };
   showUpdate?.(s);
+  refreshUpdateBar();
 });
 
 api.onShow(async (ev: ShowEvent) => {

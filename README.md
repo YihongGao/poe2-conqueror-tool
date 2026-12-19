@@ -5,7 +5,7 @@ Path of Exile 2「瓦爾克拉斯征服者」的小工具：在地圖上打開�
 ## 使用
 
 1. 從 [Releases](https://github.com/YihongGao/poe2-conqueror-tool/releases/latest) 下載下列其中一種：
-   - **安裝版** `PoE2-Conqueror-Helper-Setup-x.y.z.exe`：執行後可以選擇只裝給自己或所有使用者，以及安裝目錄。只裝給自己不需要系統管理員權限。啟動時會檢查新版並在背景下載；下載好後，面板上方會出現「立即重新啟動並更新」，按「稍後」則在結束程式時自動安裝。
+   - **安裝版** `PoE2-Conqueror-Helper-Setup-x.y.z.exe`：執行後可以選擇只裝給自己或所有使用者，以及安裝目錄。只裝給自己不需要系統管理員權限。啟動時或在設定頁按「檢查更新」時，有新版會在面板上方顯示「有新版本」。按「立即更新」才會下載，下載完自動重新啟動成新版；按「稍後」則什麼都不下載。
    - **免安裝版** `PoE2-Conqueror-Helper-x.y.z-portable.zip`：解壓縮到任一資料夾，執行裡面的 `PoE2 征服者助手.exe`。不會自動更新；有新版時，面板上方與系統匣選單會出現「有新版本」，按「前往下載」開啟下載頁。
 
    兩種版本的設定與兵種清單都存在 `%APPDATA%\poe2-conqueror-tool`，彼此共用。第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。程式目前沒有程式碼簽章。
@@ -69,4 +69,4 @@ GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每�
 2. 在 `docs/release-notes/v0.2.0.md` 寫給玩家看的更新說明。沒有這個檔案時，release 會使用 GitHub 自動產生的說明。
 3. commit 並 push 到 `main`，再推上同名 tag：`git tag v0.2.0 && git push origin v0.2.0`。
 
-CI 通過後，workflow 會打包並建立 GitHub release `v0.2.0`，附上安裝檔、`.blockmap`、`latest.yml` 與免安裝版 zip。安裝版依 `latest.yml` 自動更新；`latest.yml` 只列安裝檔，所以免安裝版只提示有新版，不會自動安裝。tag 與 `package.json` 的版本不一致時，發佈會失敗。
+CI 通過後，workflow 會打包並建立 GitHub release `v0.2.0`，附上安裝檔、`.blockmap`、`latest.yml` 與免安裝版 zip。安裝版依 `latest.yml` 下載更新；`latest.yml` 只列安裝檔，所以免安裝版只提示有新版，不會自動安裝。tag 與 `package.json` 的版本不一致時，發佈會失敗。

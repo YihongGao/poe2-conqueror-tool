@@ -82,11 +82,11 @@ export function renderAbout(lang: Lang, info: AppInfo, onCheck: () => void, onAp
   const check = h('button', { class: 'btn', onclick: onCheck }, t(lang, 'update.check'));
   const action = h('button', { class: 'btn primary', onclick: onApply });
   const set = (s: UpdateStatus): void => {
-    const line = updateLine(s);
-    status.textContent = line.key ? t(lang, line.key, { version: line.version ?? '' }) : '';
+    const line = updateLine(s, info.edition);
+    status.textContent = line.key ? t(lang, line.key, { version: line.version ?? '', percent: line.percent ?? 0 }) : '';
     check.disabled = !line.canCheck;
     action.hidden = line.action === null;
-    if (line.action) action.textContent = t(lang, line.action === 'restart' ? 'update.restart' : 'update.download');
+    if (line.action) action.textContent = t(lang, line.action === 'install' ? 'update.install' : 'update.download');
   };
   set(info.update);
   const el = h(
