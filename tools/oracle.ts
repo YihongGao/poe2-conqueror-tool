@@ -3,7 +3,7 @@
 //   npm run oracle -- [--n 2000] [--seed 1] [--self] [--show 5]
 // --self runs SK's function on OUR data converted to SK's shape, to tell data differences
 // from logic differences. Two differences are on purpose (seed 3): a formation slot judges what beats
-// it by the enemy it faces (front about 92%, back 75% agree), and an element resistance warns the troops
+// it by both enemies of its column and then swaps slots within a row (front about 86%, back 69% agree), and an element resistance warns the troops
 // that deal that element, which SK skips (avoid 93%, recommended 99%, supports 98%).
 import fs from 'node:fs';
 import path from 'node:path';

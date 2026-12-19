@@ -67,9 +67,9 @@ function exposedKeys(t: Troop): string[] {
 const FOCUS_DISCOUNT = 0.45;
 
 interface Measure {
-  /** Army share of enemy troops that beat `key`; with a facing focus, the focus in full and the rest discounted. */
+  /** Army share of enemy troops that beat `key`; in a formation slot, one per enemy of its column that does, else the rest discounted. */
   beatenShare: (key: string) => number;
-  /** Trait share for the warnings: the whole army, or with a facing focus the focus in full and the rest discounted. */
+  /** Trait share for the warnings: the whole army, or in a formation slot one per enemy of its column with it, else the rest discounted. */
   warnTraitShare: (key: string) => number;
   tagShare: (key: string) => number;
   traitShare: (key: string) => number;
@@ -77,17 +77,21 @@ interface Measure {
 }
 
 /**
- * `facing`: the warnings, too, see the focus column. SK judges what beats a troop over the whole army; a formation
- * slot only meets the enemy it faces, so there a troop is weak when that enemy beats it, and only a little when the
- * rest of the army does.
+ * `lane`: the enemies of a formation slot's column, front and back. SK judges what beats a troop over the whole army;
+ * in the game a slot is weak against each enemy of its column that beats it (one red arrow each, 2026-12-20 screenshots),
+ * and only a little against the rest of the army.
  */
-function measure(stats: ArmyStats, focus: Focus, facing = false): Measure {
+function measure(stats: ArmyStats, focus: Focus, lane: Troop[] | null = null): Measure {
   const share = (m: Map<string, number>, k: string) => (stats.totalWeight > 0 ? (m.get(k) ?? 0) / stats.totalWeight : 0);
-  const facingFocus = facing ? focus : null;
+  const inLane = (has: (foe: Troop) => boolean, rest: number): number => {
+    if (!lane) return rest;
+    const n = lane.filter(has).length;
+    return n > 0 ? n : rest * FOCUS_DISCOUNT;
+  };
   return {
     stats,
-    beatenShare: (k) => (facingFocus ? (beats(facingFocus).includes(k) ? 1 : share(stats.counterWeight, k) * FOCUS_DISCOUNT) : share(stats.counterWeight, k)),
-    warnTraitShare: (k) => (facingFocus ? (facingFocus.traits.includes(k as Trait) ? 1 : share(stats.traitWeight, k) * FOCUS_DISCOUNT) : share(stats.traitWeight, k)),
+    beatenShare: (k) => inLane((foe) => beats(foe).includes(k), share(stats.counterWeight, k)),
+    warnTraitShare: (k) => inLane((foe) => foe.traits.includes(k as Trait), share(stats.traitWeight, k)),
     tagShare: (k) => (focus ? (focus.tags.includes(k as Tag) ? 1 : share(stats.tagWeight, k) * FOCUS_DISCOUNT) : share(stats.tagWeight, k)),
     traitShare: (k) => (focus ? (focus.traits.includes(k as Trait) ? 1 : share(stats.traitWeight, k) * FOCUS_DISCOUNT) : share(stats.traitWeight, k)),
   };
@@ -146,8 +150,8 @@ const WARNING_RULES: Rule[] = [
 
 const byWeightDesc = (a: ScoreNote, b: ScoreNote) => b.weight - a.weight;
 
-function evaluate(t: Troop, stats: ArmyStats, focus: Focus = null, facing = false): ScoredTroop {
-  const m = measure(stats, focus, facing);
+function evaluate(t: Troop, stats: ArmyStats, focus: Focus = null, lane: Troop[] | null = null): ScoredTroop {
+  const m = measure(stats, focus, lane);
   let score = 0;
   const reasons: ScoreNote[] = [];
   const warnings: ScoreNote[] = [];
@@ -319,59 +323,90 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
   };
   /** The 戰力 a troop would put in its next slot; null without a roster. */
   const slotPower = (t: Troop): number | null => (owned === null ? null : stackPower(t) / ((slotsUsed.get(t.id) ?? 0) + 1));
-  const threat = (t: Troop, foe: Active | null): FormationSlot['threat'] => {
-    const keys = foe ? weakKeys(t, foe.troop) : [];
-    if (!foe || keys.length === 0) return null;
-    const mutual = weakKeys(foe.troop, t).length > 0 ? { mine: slotPower(t), theirs: foe.count * foe.troop.power } : null;
-    return { troopId: foe.troop.id, keys, mutual };
-  };
-  /** Points off for a slot that faces its counter and does not win the trade (see MUTUAL_LOSS_POINTS). */
-  const mutualLoss = (t: Troop, foe: Active | null): number => {
-    const m = threat(t, foe)?.mutual;
-    return m && (m.mine ?? 0) <= m.theirs ? MUTUAL_LOSS_POINTS : 0;
-  };
-  const front: CounterPlan['front'] = [];
-  const back: CounterPlan['back'] = [];
-  for (let col = 0; col < 4; col++) {
+  /** The enemies of a column that beat `t`; `mine` is the 戰力 `t` would hold there (null without a roster). */
+  const threats = (t: Troop, lane: Active[], mine: number | null): FormationSlot['threats'] =>
+    lane.flatMap((foe) => {
+      const keys = weakKeys(t, foe.troop);
+      if (keys.length === 0) return [];
+      const mutual = weakKeys(foe.troop, t).length > 0 ? { mine, theirs: foe.count * foe.troop.power } : null;
+      return [{ troopId: foe.troop.id, keys, mutual }];
+    });
+  /** Points off for each enemy of the column a slot trades counters with and does not outweigh (see MUTUAL_LOSS_POINTS). */
+  const mutualLoss = (t: Troop, lane: Active[], mine: number | null): number =>
+    threats(t, lane, mine).filter(({ mutual: m }) => m && (m.mine ?? 0) <= m.theirs).length * MUTUAL_LOSS_POINTS;
+
+  const columns = [0, 1, 2, 3].map((col) => {
     const eFrontA = active.find((a) => a.row === 'front' && a.col === col) ?? null;
     const eBackA = active.find((a) => a.row === 'back' && a.col === col) ?? null;
     const eFront = eFrontA?.troop ?? null;
     const eBack = eBackA?.troop ?? null;
-    const focus = eFront ?? eBack;
-    const frontFoe = eFrontA ?? eBackA;
-    const backFoe = eBackA ?? eFrontA;
+    const lane = [eFrontA, eBackA].filter((a): a is Active => a !== null);
+    // Reasons see the enemy straight across; weaknesses see the whole column (measure's `lane`).
+    return { lane, laneTroops: lane.map((a) => a.troop), focus: { front: eFront ?? eBack, back: eBack ?? eFront } };
+  });
+  /** How well `t` fits a slot, apart from its 戰力 (which does not depend on the column). */
+  const fit = (row: FormationRow, col: number, t: Troop, mine: number | null): { score: number; ev: ScoredTroop } => {
+    const c = columns[col]!;
+    const ev = evaluate(t, stats, c.focus[row], c.laneTroops);
+    let score = ev.score - mutualLoss(t, c.lane, mine);
+    if (row === 'back') {
+      if ((col === 1 || col === 2) && t.buffs.some((b) => SUPPORT_BUFFS.includes(b))) score += 38;
+      if (t.buffs.includes('aligned_siphon') && c.lane.length > 0) score += 28;
+    }
+    return { score, ev };
+  };
 
-    const frontEvals = new Map<string, ScoredTroop>();
-    const bestF = pickBest(candidates(frontPool, 'front', col), (t) => {
-      const ev = evaluate(t, stats, focus, true);
-      frontEvals.set(t.id, ev);
-      return ev.score + powerBonus(t) - mutualLoss(t, frontFoe) - 14 * (usedFront.get(t.id) ?? 0);
-    });
-    if (bestF) {
-      const slotThreat = threat(bestF, frontFoe);
-      usedFront.set(bestF.id, (usedFront.get(bestF.id) ?? 0) + 1);
-      take(bestF);
-      front.push({ troopId: bestF.id, tagKey: frontEvals.get(bestF.id)!.reasons[0]?.key ?? bestF.buffs[0] ?? null, threat: slotThreat });
-    } else front.push(null);
-
-    const wantSupport = col === 1 || col === 2;
-    const backEvals = new Map<string, ScoredTroop>();
-    const bestB = pickBest(candidates(backPool, 'back', col), (t) => {
-      const ev = evaluate(t, stats, eBack ?? focus, true);
-      backEvals.set(t.id, ev);
-      let bonus = 0;
-      if (wantSupport && t.buffs.some((b) => SUPPORT_BUFFS.includes(b))) bonus += 38;
-      if (t.buffs.includes('aligned_siphon') && (eFront || eBack)) bonus += 28;
-      return ev.score + bonus + powerBonus(t) - mutualLoss(t, backFoe) - 16 * (usedBack.get(t.id) ?? 0);
-    });
-    if (bestB) {
-      const slotThreat = threat(bestB, backFoe);
-      usedBack.set(bestB.id, (usedBack.get(bestB.id) ?? 0) + 1);
-      take(bestB);
-      const buff = bestB.buffs[0];
-      back.push({ troopId: bestB.id, tagKey: wantSupport && buff ? buff : (backEvals.get(bestB.id)!.reasons[0]?.key ?? buff ?? null), threat: slotThreat });
-    } else back.push(null);
+  // 1. Each column in turn takes the best troop for its front, then for its back.
+  const picks: Record<FormationRow, (Troop | null)[]> = { front: [], back: [] };
+  for (let col = 0; col < 4; col++) {
+    for (const [row, pool, used, repeat] of [
+      ['front', frontPool, usedFront, 14],
+      ['back', backPool, usedBack, 16],
+    ] as const) {
+      const best = pickBest(candidates(pool, row, col), (t) => fit(row, col, t, slotPower(t)).score + powerBonus(t) - repeat * (used.get(t.id) ?? 0));
+      if (best) {
+        used.set(best.id, (used.get(best.id) ?? 0) + 1);
+        take(best);
+      }
+      picks[row].push(best);
+    }
   }
+
+  // 2. Within a row, swap two slots while that fits better: a column early in step 1 may have taken the troop a later
+  // column needed most. A swap keeps the same troops, so the 戰力 does not change.
+  const share = (t: Troop): number | null => (owned === null ? null : stackPower(t) / (slotsUsed.get(t.id) ?? 1));
+  const canTake = (row: FormationRow, col: number, t: Troop) => !(options.skip?.[slotKey(row, col)] ?? []).includes(t.id);
+  for (const row of ['front', 'back'] as const) {
+    const p = picks[row];
+    for (let improved = true; improved; ) {
+      improved = false;
+      for (let i = 0; i < 4; i++) {
+        for (let j = i + 1; j < 4; j++) {
+          const a = p[i];
+          const b = p[j];
+          if (!a || !b || a.id === b.id || !canTake(row, i, b) || !canTake(row, j, a)) continue;
+          const gain =
+            fit(row, i, b, share(b)).score + fit(row, j, a, share(a)).score - fit(row, i, a, share(a)).score - fit(row, j, b, share(b)).score;
+          if (gain > 1e-9) {
+            p[i] = b;
+            p[j] = a;
+            improved = true;
+          }
+        }
+      }
+    }
+  }
+
+  // 3. The slots as shown.
+  const slot = (row: FormationRow, col: number, t: Troop | null): FormationSlot | null => {
+    if (!t) return null;
+    const { ev } = fit(row, col, t, share(t));
+    const buff = t.buffs[0];
+    const tagKey = row === 'back' && (col === 1 || col === 2) && buff ? buff : (ev.reasons[0]?.key ?? buff ?? null);
+    return { troopId: t.id, tagKey, threats: threats(t, columns[col]!.lane, share(t)) };
+  };
+  const front: CounterPlan['front'] = picks.front.map((t, col) => slot('front', col, t));
+  const back: CounterPlan['back'] = picks.back.map((t, col) => slot('back', col, t));
 
   const breakdown = [...stats.tagWeight]
     .map(([tag, w]) => ({ tag: tag as Tag, pct: Math.round((w / stats.totalWeight) * 100) }))

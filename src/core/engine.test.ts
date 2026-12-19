@@ -185,13 +185,13 @@ describe('computeCounterPlan', () => {
     const plan = computeCounterPlan(butcher, troops, { ...all, owned, splitStacks: false })!;
     expect(plan.front[0]!.troopId).toBe('blackbark_demolisher');
     expect(plan.front[1]!.troopId).toBe('azak_spearfighter');
-    expect(plan.front.flatMap((slot) => (slot ? [slot.threat] : []))).toEqual([null, null]);
+    expect(plan.front.flatMap((slot) => (slot ? [slot.threats] : []))).toEqual([[], []]);
   });
 
   it('names the enemy a slot faces when it beats the troop there', () => {
     const butcher = army({ 4: ['faridun_butcher', 300] });
     const plan = computeCounterPlan(butcher, troops, { ...all, owned: { azak_spearfighter: 2000 }, splitStacks: false })!;
-    expect(plan.front[0]).toMatchObject({ troopId: 'azak_spearfighter', threat: { troopId: 'faridun_butcher', keys: ['human'] } });
+    expect(plan.front[0]).toMatchObject({ troopId: 'azak_spearfighter', threats: [{ troopId: 'faridun_butcher', keys: ['human'] }] });
   });
 
   it('keeps a troop weak to fire out of the slot facing a fire archer, and names it when it cannot', () => {
@@ -201,18 +201,30 @@ describe('computeCounterPlan', () => {
     const both = computeCounterPlan(archers, fireproof, { ...all, owned: { gemling_sniper: 2000, iron_thaumaturgist: 2000 }, splitStacks: false })!;
     expect(both.back[0]!.troopId).toBe('iron_thaumaturgist');
     const alone = computeCounterPlan(archers, fireproof, { ...all, owned: { gemling_sniper: 2000 }, splitStacks: false })!;
-    expect(alone.back[0]).toMatchObject({ troopId: 'gemling_sniper', threat: { troopId: 'ezomyte_sharpshooter', keys: ['vuln_fire'] } });
+    expect(alone.back[0]).toMatchObject({ troopId: 'gemling_sniper', threats: [{ troopId: 'ezomyte_sharpshooter', keys: ['vuln_fire'] }] });
   });
 
   it('takes a mutual counter only when our slot holds more 戰力 than the enemy it faces', () => {
     // 鐵之大奇術師 and 艾茲麥神射手 both shoot fire and both are weak to it; 巫者族裔 is neither.
     const fireWeak = new Set(['iron_thaumaturgist', 'ezomyte_sharpshooter']);
     const elemental = troops.map((t) => (fireWeak.has(t.id) ? { ...t, traits: [...t.traits, 'vuln_fire' as const] } : t));
-    const archers = army({ 0: ['ezomyte_sharpshooter', 2000] }); // 8,000 戰力
+    // Archers in every back column, 8,000 戰力 each, so no slot can step out of their way.
+    const archers = army({ 0: ['ezomyte_sharpshooter', 2000], 1: ['ezomyte_sharpshooter', 2000], 2: ['ezomyte_sharpshooter', 2000], 3: ['ezomyte_sharpshooter', 2000] });
     const plan = (iron: number) =>
       computeCounterPlan(archers, elemental, { ...all, owned: { iron_thaumaturgist: iron, shaman_kin: 60 }, splitStacks: false })!.back[0]!;
-    expect(plan(100)).toMatchObject({ troopId: 'shaman_kin', threat: null }); // 800 against 8,000: avoided
-    expect(plan(2000)).toMatchObject({ troopId: 'iron_thaumaturgist', threat: { troopId: 'ezomyte_sharpshooter', mutual: { mine: 16000, theirs: 8000 } } });
+    expect(plan(100)).toMatchObject({ troopId: 'shaman_kin', threats: [] }); // 800 against 8,000: avoided
+    expect(plan(2000)).toMatchObject({ troopId: 'iron_thaumaturgist', threats: [{ troopId: 'ezomyte_sharpshooter', mutual: { mine: 16000, theirs: 8000 } }] });
+  });
+
+  it('judges a back-row slot by the enemy front of its column too, as the game does', () => {
+    // 石像惡魔 in front of column 0 takes 75% less from ranged troops; 古靈狙擊手 is ranged and physical, 巫者族裔's lightning
+    // is not blunted by it. The 2026-12-20 battle put a ranged troop behind such a column and the game marked it red.
+    const column = army({ 4: ['gargoyle_demon', 300], 0: ['spined_necromancer', 300] });
+    const owned = { gemling_sniper: 2000, shaman_kin: 2000 };
+    const plan = computeCounterPlan(column, troops, { ...all, owned, splitStacks: false })!;
+    expect(plan.back[0]!.troopId).toBe('shaman_kin');
+    const only = computeCounterPlan(column, troops, { ...all, owned: { gemling_sniper: 2000 }, splitStacks: false })!;
+    expect(only.back[0]).toMatchObject({ troopId: 'gemling_sniper', threats: [{ troopId: 'gargoyle_demon', keys: ['ranged', 'physical'] }] });
   });
 
   it('is deterministic and does not depend on the options object being reused', () => {

@@ -75,7 +75,7 @@ const tw = {
   'slot.nextHint': '換一個：這格不用這個兵種，推薦下一個選擇',
   'slot.restoreHint': '還原這格原本的推薦',
   'slot.noMore': '沒有其他選擇',
-  'slot.threat': '⚠ 弱點：對面的{foe}{what}',
+  'slot.threat': '⚠ 弱點：同一排的{foe}{what}',
   'slot.mutualEven': '互剋：我方這格戰力 {mine} 高於對面 {theirs}，算打平',
   'slot.mutualLoss': '互剋：我方這格戰力 {mine} 不高於對面 {theirs}，沒有更好的兵種可換',
   'slot.next': '⟳ 換一個',

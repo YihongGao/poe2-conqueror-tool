@@ -77,13 +77,16 @@ function enemyBoard(c: ViewCtx): HTMLElement {
 
 /** 對面的法里登屠斧剋人類: the enemy this slot faces and what it beats in ours. */
 function threatText(c: ViewCtx, s: FormationSlot): string {
-  if (!s.threat) return '';
-  const foe = c.troops.get(s.threat.troopId);
-  const line = t(c.lang, 'slot.threat', { foe: foe ? foe.name[c.lang] : s.threat.troopId, what: s.threat.keys.map((k) => noteText(c.lang, 'chip', k)).join('、') });
-  const m = s.threat.mutual;
-  if (!m) return line;
-  const vars = { mine: m.mine === null ? '?' : Math.round(m.mine).toLocaleString(), theirs: m.theirs.toLocaleString() };
-  return `${line}\n${t(c.lang, m.mine !== null && m.mine > m.theirs ? 'slot.mutualEven' : 'slot.mutualLoss', vars)}`;
+  return s.threats
+    .map((th) => {
+      const foe = c.troops.get(th.troopId);
+      const line = t(c.lang, 'slot.threat', { foe: foe ? foe.name[c.lang] : th.troopId, what: th.keys.map((k) => noteText(c.lang, 'chip', k)).join('、') });
+      const m = th.mutual;
+      if (!m) return line;
+      const vars = { mine: m.mine === null ? '?' : Math.round(m.mine).toLocaleString(), theirs: m.theirs.toLocaleString() };
+      return `${line}\n${t(c.lang, m.mine !== null && m.mine > m.theirs ? 'slot.mutualEven' : 'slot.mutualLoss', vars)}`;
+    })
+    .join('\n');
 }
 
 function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
@@ -110,11 +113,11 @@ function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
           'div',
           // The reason (剋野獸, 抗物理…) is a tooltip: the card needs its room for 換一個.
           {
-            class: `card mine${s ? '' : ' blank'}${skipped > 0 ? ' swapped' : ''}${siegeRisk ? ' siege-risk' : ''}${s?.threat ? ' threatened' : ''}`,
+            class: `card mine${s ? '' : ' blank'}${skipped > 0 ? ' swapped' : ''}${siegeRisk ? ' siege-risk' : ''}${s?.threats.length ? ' threatened' : ''}`,
             title: [s?.tagKey ? noteText(c.lang, 'chip', s.tagKey) : '', s && threatText(c, s), siegeRisk ? t(c.lang, 'siege.slot') : ''].filter(Boolean).join('\n'),
           },
           portrait(tr),
-          h('div', { class: 'name' }, s?.threat && h('span', { class: 'weak-mark' }, '⚠ '), tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
+          h('div', { class: 'name' }, s?.threats.length ? h('span', { class: 'weak-mark' }, '⚠'.repeat(s.threats.length) + ' ') : null, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
           s && c.owned && ownedBadge(c.lang, c.owned[s.troopId] ?? 0),
           s && skipped > 0 && restore('slot-undo', '↶'),
           s && h('div', { class: 'slot-actions' }, h('button', { class: 'slot-btn', title: t(c.lang, 'slot.nextHint'), onclick: () => c.onNext(rowKey, col, s.troopId) }, t(c.lang, 'slot.next'))),
