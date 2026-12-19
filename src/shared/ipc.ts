@@ -73,6 +73,7 @@ export const CHANNEL = {
   applyUpdate: 'update:apply',
   update: 'update:status',
   analyze: 'overlay:analyze',
+  clearRoster: 'roster:clear',
 } as const;
 
 export interface SaveResult {
@@ -101,4 +102,6 @@ export interface Api {
   onUpdate(cb: (s: UpdateStatus) => void): void;
   /** Read the screen again, as the hotkey does; the panel steps out of the picture first. */
   analyze(): void;
+  /** Forget the saved roster; plans then draw from every troop again. */
+  clearRoster(): Promise<void>;
 }

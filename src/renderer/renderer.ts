@@ -9,7 +9,7 @@ import { h } from './dom';
 import { clampCount, renderPicker } from './picker';
 import { renderAbout, renderSettings } from './settingsView';
 import { updatePrompt } from '../shared/update';
-import { renderBody, renderRoster } from './view';
+import { renderBody, renderRoster, rosterGuide } from './view';
 import { ownedMap, planOptions, type SavedRoster } from '../shared/roster';
 
 declare global {
@@ -224,6 +224,8 @@ const makeBody = (): HTMLElement =>
       render();
     },
     minPower: battle.minPower,
+    needRoster: needRoster(),
+    onGoRoster: goRoster,
     siege: battle.siege,
     onToggleSiege: () => {
       battle = { ...battle, siege: !battle.siege };
@@ -235,6 +237,25 @@ const makeBody = (): HTMLElement =>
       render();
     },
   });
+
+/** 只用我有的兵種 is on and nothing is remembered: plans wait for a roster rather than draw from every troop. */
+const needRoster = (): boolean => settings.useRoster && !roster;
+
+function goRoster(): void {
+  sheet = 'roster';
+  pickerSlot = null;
+  render();
+}
+
+/** 清除兵種庫: plans draw from every troop again, and the roster sheet asks for a new read. */
+async function forgetRoster(): Promise<void> {
+  await api.clearRoster();
+  roster = null;
+  options = planOptions(settings, null);
+  skip = {};
+  if (hasResult) recompute();
+  render();
+}
 
 /** Redraw the boards and lists only, so an open picker keeps its focus while a count changes. */
 function refreshBody(): void {
@@ -256,10 +277,10 @@ function render(): void {
   let panel: HTMLElement;
   if (sheet === 'roster') {
     bodyEl = null;
-    panel = frame(roster ? renderRoster(lang, TROOP_BY_ID, roster, settings.minOwned) : emptySheet('roster.none'));
+    panel = frame(roster ? renderRoster(lang, TROOP_BY_ID, roster, settings.minOwned, () => void forgetRoster()) : emptySheet('roster.none'));
   } else if (!hasResult) {
     bodyEl = null;
-    panel = frame(optionBar(), emptySheet('plan.none'));
+    panel = frame(optionBar(), needRoster() ? h('div', { class: 'body' }, rosterGuide(lang, goRoster)) : emptySheet('plan.none'));
   } else {
     bodyEl = makeBody();
     panel = frame(optionBar(), bodyEl);

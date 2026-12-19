@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseRoster, type SavedRoster } from '../shared/roster';
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from '../shared/settings';
@@ -25,6 +25,11 @@ export function loadRoster(file: string, knownIds: ReadonlySet<string>): SavedRo
 
 export function saveRoster(file: string, r: SavedRoster): void {
   writeJsonAtomic(file, r);
+}
+
+/** Forgets the roster: the next start has none, as on a first run. */
+export function clearRoster(file: string): void {
+  rmSync(file, { force: true });
 }
 
 /** Write to a temp file, then rename over the real one, so a crash never leaves half a file. */

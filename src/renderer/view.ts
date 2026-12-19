@@ -43,6 +43,19 @@ export interface ViewCtx {
   /** The battle requires a Siege Weapon (it takes back slot 1 or 2); the player can flip it. */
   siege: boolean;
   onToggleSiege: () => void;
+  /** 只用我有的兵種 is on but there is no roster yet: no plan, only the way to the 兵種庫 sheet. */
+  needRoster: boolean;
+  onGoRoster: () => void;
+}
+
+/** In place of a plan while there is no roster: why, and the one click to the 兵種庫 sheet. */
+export function rosterGuide(lang: Lang, onGoRoster: () => void): HTMLElement {
+  return h(
+    'div',
+    { class: 'roster-guide' },
+    h('div', {}, t(lang, 'plan.needRoster')),
+    h('button', { class: 'btn primary analyze-big', onclick: onGoRoster }, t(lang, 'plan.goRoster')),
+  );
 }
 
 function portrait(tr: Troop | undefined, cls = ''): HTMLElement {
@@ -134,7 +147,30 @@ function ownedBadge(lang: Lang, n: number): HTMLElement {
 }
 
 /** The troops read from the army roster screen; those below `minOwned` are dimmed, as the plan leaves them out. */
-export function renderRoster(lang: Lang, troops: Map<string, Troop>, roster: SavedRoster, minOwned: number): HTMLElement {
+/** A button that asks once more before it acts: the first click arms it for a few seconds, the second one acts. */
+function confirmButton(label: string, confirm: string, onConfirm: () => void): HTMLElement {
+  const b = h('button', { class: 'btn confirm-btn' }, label);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const disarm = (): void => {
+    timer = null;
+    b.textContent = label;
+    b.classList.remove('armed');
+  };
+  b.addEventListener('click', () => {
+    if (timer === null) {
+      b.textContent = confirm;
+      b.classList.add('armed');
+      timer = setTimeout(disarm, 4000);
+      return;
+    }
+    clearTimeout(timer);
+    disarm();
+    onConfirm();
+  });
+  return b;
+}
+
+export function renderRoster(lang: Lang, troops: Map<string, Troop>, roster: SavedRoster, minOwned: number, onClear: () => void): HTMLElement {
   const total = roster.troops.reduce((a, x) => a + x.count, 0);
   const min = minOwned.toLocaleString('en-US');
   const grid = h('div', { class: 'roster-grid' });
@@ -157,7 +193,7 @@ export function renderRoster(lang: Lang, troops: Map<string, Troop>, roster: Sav
   return h(
     'div',
     { class: 'body' },
-    h('div', { class: 'roster-summary' }, summary),
+    h('div', { class: 'roster-head' }, h('div', { class: 'roster-summary' }, summary), confirmButton(t(lang, 'roster.clear'), t(lang, 'roster.clearConfirm'), onClear)),
     h('div', { class: 'muted small' }, t(lang, 'roster.hint')),
     grid,
   );
@@ -231,12 +267,13 @@ function enemyPowerTags(c: ViewCtx, plan: CounterPlan | null): (HTMLElement | fa
 }
 
 export function renderBody(c: ViewCtx): HTMLElement {
-  const plan = c.plan;
+  // Without a roster the engine would pick from every troop; the enemy's 戰力 still shows.
+  const plan = c.needRoster ? null : c.plan;
   const boards = h(
     'div',
     { class: 'boards' },
-    h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation'), ...(plan ? myPowerTags(c, plan) : [])), plan ? formationBoard(c, plan) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
-    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy'), ...enemyPowerTags(c, plan), h('span', { class: 'section-hint' }, t(c.lang, 'section.enemyHint'))), enemyBoard(c)),
+    h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation'), ...(plan ? myPowerTags(c, plan) : [])), plan ? formationBoard(c, plan) : c.needRoster ? rosterGuide(c.lang, c.onGoRoster) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
+    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy'), ...enemyPowerTags(c, c.plan), h('span', { class: 'section-hint' }, t(c.lang, 'section.enemyHint'))), enemyBoard(c)),
   );
   const body = h('div', { class: 'body' }, boards);
   if (plan) {

@@ -11,7 +11,7 @@ import { t } from '../shared/strings';
 import { captureGame, loadPng, toRgba } from './capture';
 import { analyze } from './pipeline';
 import { bgraToRgba } from '../shared/geometry';
-import { loadRoster, loadSettings, saveRoster, saveSettings } from './settingsStore';
+import { clearRoster, loadRoster, loadSettings, saveRoster, saveSettings } from './settingsStore';
 import { recognizeRoster } from '../core/roster';
 import { planOptions, type SavedRoster } from '../shared/roster';
 import { createUpdater, edition, type Updater } from './updater';
@@ -52,7 +52,8 @@ let pending: ShowEvent | null = null;
 
 // Settings live under a fixed folder name, not the display name, so renaming the app keeps them.
 // A dev run gets its own folder, so it never touches the installed copy's settings.
-app.setPath('userData', path.join(app.getPath('appData'), app.isPackaged ? 'poe2-conqueror-tool' : 'poe2-conqueror-tool-dev'));
+// A dev run keeps its own data; --data-dir points it at another folder, e.g. an empty one to see a first start.
+app.setPath('userData', devArg('--data-dir') ?? path.join(app.getPath('appData'), app.isPackaged ? 'poe2-conqueror-tool' : 'poe2-conqueror-tool-dev'));
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
 } else {
@@ -335,6 +336,11 @@ app.whenReady().then(() => {
   ipcMain.handle(CHANNEL.checkUpdate, () => updater!.check());
   ipcMain.on(CHANNEL.applyUpdate, () => updater?.apply());
   ipcMain.on(CHANNEL.analyze, () => void onAnalyzeButton());
+  ipcMain.handle(CHANNEL.clearRoster, () => {
+    roster = null;
+    clearRoster(rosterFile);
+    log('roster cleared');
+  });
   ipcMain.handle(CHANNEL.saveSettings, (_e, raw) => onSaveSettings(raw));
   ipcMain.on(CHANNEL.hide, hidePanel);
   ipcMain.on(CHANNEL.interactive, (_e, on: unknown) => overlay?.setIgnoreMouseEvents(on !== true, { forward: true }));
