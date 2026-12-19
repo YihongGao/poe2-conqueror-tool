@@ -50,7 +50,7 @@ npm run package        # 產生 release/ 下的安裝檔
 GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 pull request 時執行型別檢查、測試與建置。只有推上 `v*` tag 才會發佈，所以 push 到 `main` 不會發新版。
 
 1. 把 `package.json` 的 `version` 改成新版號，例如 `0.2.0`。
-2. 在 `docs/release-notes/v0.2.0.md` 寫給玩家看的更新說明。沒有這個檔案時，release 會使用 GitHub 自動產生的說明。
+2. 在 `docs/release-notes/v0.2.0.md` 寫給玩家看的更新說明。沒有這個檔案時，release 會使用 GitHub 自動產生的說明。只寫這版的變更與安裝方式；致謝只放在 README，不寫進 release 說明。
 3. commit 並 push 到 `main`，再推上同名 tag：`git tag -a v0.2.0 -m v0.2.0 && git push origin v0.2.0`。
 
 CI 通過後，workflow 會打包並建立 GitHub release `v0.2.0`，附上安裝檔、`.blockmap`、`latest.yml` 與免安裝版 zip。安裝版依 `latest.yml` 下載更新；`latest.yml` 只列安裝檔，所以免安裝版只提示有新版，不會自動安裝。tag 與 `package.json` 的版本不一致時，發佈會失敗。
