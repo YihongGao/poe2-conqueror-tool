@@ -3,7 +3,7 @@ import { FACTIONS, type CounterPlan, type EnemyArmy, type Faction, type Lang, ty
 import troopData from '../../data/troops.json';
 import { clampPanel, placePanel, type Size } from '../shared/geometry';
 import type { Api, AppInfo, ResultPayload, ShowEvent, UpdateStatus } from '../shared/ipc';
-import { DEFAULT_SETTINGS, type Settings } from '../shared/settings';
+import { DEFAULT_SETTINGS, MAX_MIN_OWNED, type Settings } from '../shared/settings';
 import { t, type StringKey } from '../shared/strings';
 import { h } from './dom';
 import { clampCount, renderPicker } from './picker';
@@ -129,8 +129,20 @@ function optionBar(): HTMLElement {
     ...factions.map((f) => chip(t(lang, `faction.${f}`), settings.myFaction === f, { myFaction: f })),
     h('span', { class: 'opt-sep' }),
     chip(t(lang, 'settings.excludeNeutral'), settings.excludeNeutral, { excludeNeutral: !settings.excludeNeutral }),
-    roster && chip(settings.minOwned > 1 ? t(lang, 'option.useRosterMin', { n: settings.minOwned.toLocaleString('en-US') }) : t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
+    roster && chip(t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
+    roster && settings.useRoster && minOwnedField(),
   );
+}
+
+/** 至少 N 隻 beside the roster chip: a troop the player has fewer of is left out of the plan. */
+function minOwnedField(): HTMLElement {
+  const input = h('input', { class: 'opt-num', type: 'number', min: '1', max: String(MAX_MIN_OWNED), step: '1', value: String(settings.minOwned), title: t(lang, 'settings.minOwnedHint') });
+  input.addEventListener('change', () => {
+    const n = Math.round(Number(input.value));
+    void applySettings({ minOwned: Number.isFinite(n) ? Math.min(MAX_MIN_OWNED, Math.max(1, n)) : 1 });
+  });
+  input.addEventListener('keydown', (e) => e.key === 'Enter' && input.blur());
+  return h('label', { class: 'opt-label' }, t(lang, 'option.minOwnedBefore'), input, t(lang, 'option.minOwnedAfter'));
 }
 
 /** Re-plans the army on screen and keeps the choice for the next hotkey press. */
