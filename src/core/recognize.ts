@@ -1,5 +1,8 @@
 // Screen recognition: finds the enemy army panel in a full game frame and reads its 8 slots
 // (troop and count). Pure TypeScript over RGBA pixels, no I/O.
+import { readCount } from './digits';
+import { resizeArea } from './image';
+import { CELL_INNER, cellRect, locateGrid } from './locate';
 import type { EnemyArmy, Rgba } from './types';
 
 export interface Rect {
@@ -9,19 +12,73 @@ export interface Rect {
   height: number;
 }
 
+/** Cells and portraits are compared at this size (about half of a 4K cell). */
+const MATCH_W = 74;
+const MATCH_H = 63;
+/** Part of a cell the count label covers (fractions of the inner box); left out of the troop match. */
+const LABEL = { x0: 0.2, x1: 0.8, y0: 0.66, y1: 1 } as const;
+
+const LABEL_MASK = (() => {
+  const keep = new Uint8Array(MATCH_W * MATCH_H);
+  for (let y = 0; y < MATCH_H; y++) {
+    for (let x = 0; x < MATCH_W; x++) {
+      const inLabel = x / MATCH_W >= LABEL.x0 && x / MATCH_W < LABEL.x1 && y / MATCH_H >= LABEL.y0;
+      keep[y * MATCH_W + x] = inLabel ? 0 : 1;
+    }
+  }
+  return keep;
+})();
+
 /** Per-troop reference images, built once from data/portraits/*.png. */
 export interface PortraitTemplates {
   readonly troopIds: string[];
+  /** Per troop: the masked, per-channel centred, unit-length pixel vector at MATCH_W×MATCH_H. */
+  readonly vectors: Float32Array[];
+}
+
+/** Centre each channel over the unmasked pixels and scale to unit length; masked pixels become 0. */
+function normalise(rgb: Float32Array): Float32Array {
+  const out = new Float32Array(rgb.length);
+  let norm = 0;
+  for (let c = 0; c < 3; c++) {
+    let sum = 0;
+    let n = 0;
+    for (let p = 0; p < LABEL_MASK.length; p++) {
+      if (LABEL_MASK[p]) {
+        sum += rgb[p * 3 + c]!;
+        n++;
+      }
+    }
+    const mean = sum / n;
+    for (let p = 0; p < LABEL_MASK.length; p++) {
+      if (LABEL_MASK[p]) {
+        const v = rgb[p * 3 + c]! - mean;
+        out[p * 3 + c] = v;
+        norm += v * v;
+      }
+    }
+  }
+  const inv = norm > 0 ? 1 / Math.sqrt(norm) : 0;
+  for (let i = 0; i < out.length; i++) out[i]! *= inv;
+  return out;
 }
 
 export function buildTemplates(portraits: { troopId: string; image: Rgba }[]): PortraitTemplates {
-  void portraits;
-  throw new Error('buildTemplates: not implemented yet');
+  return {
+    troopIds: portraits.map((p) => p.troopId),
+    vectors: portraits.map((p) => normalise(resizeArea(p.image, 0, 0, p.image.width, p.image.height, MATCH_W, MATCH_H))),
+  };
 }
 
 export interface SlotReading {
-  /** 0..1, how sure the troop match is; the UI flags low ones for the player to check. */
+  /** 0..1, how sure the slot is (troop and count); the UI flags low ones for the player to check. */
   confidence: number;
+  /** Raw normalised cross-correlation of the best portrait. */
+  score: number;
+  /** The second-best portrait and its score. */
+  runnerUp: { troopId: string; score: number } | null;
+  /** The digit reading behind `count`: weakest per-digit best score and margin to the next digit. */
+  digits: { score: number; margin: number };
 }
 
 export interface Recognition {
@@ -32,8 +89,59 @@ export interface Recognition {
   slots: (SlotReading | null)[];
 }
 
+function matchTroop(frame: Rgba, templates: PortraitTemplates, x: number, y: number, scale: number) {
+  const cell = normalise(resizeArea(frame, x + CELL_INNER.dx * scale, y + CELL_INNER.dy * scale, CELL_INNER.w * scale, CELL_INNER.h * scale, MATCH_W, MATCH_H));
+  let best = -1, bestI = -1, second = -1, secondI = -1;
+  for (let t = 0; t < templates.vectors.length; t++) {
+    const v = templates.vectors[t]!;
+    let dot = 0;
+    for (let i = 0; i < v.length; i++) dot += v[i]! * cell[i]!;
+    if (dot > best) {
+      second = best; secondI = bestI;
+      best = dot; bestI = t;
+    } else if (dot > second) {
+      second = dot; secondI = t;
+    }
+  }
+  return { best, bestI, second, secondI };
+}
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+/**
+ * Calibrated on the nine fixtures (npm run calibrate, npm run glyphs): every correct portrait scored 0.795 or
+ * more and the best wrong one never passed 0.689 (smallest margin 0.247), so 0.60 → 0 and 0.80 → 1. Correct
+ * digits scored 0.778 or more with margin 0.266 or more when read by templates built without that screenshot.
+ */
+function confidence(troop: { best: number; second: number }, digits: { score: number; margin: number }): number {
+  const portrait = Math.min(clamp01((troop.best - 0.6) / 0.2), clamp01((troop.best - troop.second) / 0.2));
+  const count = Math.min(clamp01((digits.score - 0.5) / 0.2), clamp01(digits.margin / 0.15));
+  return Math.min(portrait, count);
+}
+
+/** A framed cell with no count and no clear portrait is an empty slot. */
+const EMPTY_SCORE = 0.6;
+
 export function recognizeArmy(frame: Rgba, templates: PortraitTemplates): Recognition {
-  void frame;
-  void templates;
-  throw new Error('recognizeArmy: not implemented yet');
+  const grid = locateGrid(frame);
+  const army: EnemyArmy = Array(8).fill(null);
+  const slots: (SlotReading | null)[] = Array(8).fill(null);
+  if (!grid) return { panel: null, army, slots };
+  for (let s = 0; s < 8; s++) {
+    if (!grid.present[s]) continue;
+    const r = cellRect(grid, s);
+    const m = matchTroop(frame, templates, r.x, r.y, grid.scale);
+    const count = readCount(frame, r.x, r.y, grid.scale);
+    if (count.count === null && m.best < EMPTY_SCORE) continue;
+    army[s] = { troopId: templates.troopIds[m.bestI]!, count: count.count ?? 0 };
+    slots[s] = {
+      confidence: count.count === null ? 0 : confidence(m, count),
+      score: m.best,
+      runnerUp: m.secondI >= 0 ? { troopId: templates.troopIds[m.secondI]!, score: m.second } : null,
+      digits: { score: count.score, margin: count.margin },
+    };
+  }
+  const last = cellRect(grid, 7);
+  const first = cellRect(grid, 0);
+  return { panel: { x: first.x, y: first.y, width: last.x + last.w - first.x, height: last.y + last.h - first.y }, army, slots };
 }

@@ -15,7 +15,11 @@
     "data": "node scripts/run-tool.mjs tools/buildData.ts",
     "oracle": "node scripts/run-tool.mjs tools/oracle.ts",
     "package": "npm run build && electron-builder --win --publish never",
-    "postinstall": "install-electron"
+    "postinstall": "install-electron",
+    "recognize": "node scripts/run-tool.mjs tools/recognizeDump.ts",
+    "glyphs": "node scripts/run-tool.mjs tools/buildGlyphs.ts",
+    "calibrate": "node scripts/run-tool.mjs tools/calibrate.ts",
+    "bench": "node scripts/run-tool.mjs tools/bench.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

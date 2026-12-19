@@ -1,0 +1,37 @@
+{
+ "army": [
+  {
+   "troopId": "skulking_ghoul",
+   "count": 3410
+  },
+  {
+   "troopId": "shaman_kin",
+   "count": 644
+  },
+  {
+   "troopId": "shaman_kin",
+   "count": 752
+  },
+  {
+   "troopId": "shaman_kin",
+   "count": 478
+  },
+  {
+   "troopId": "subdued_behemoth",
+   "count": 97
+  },
+  {
+   "troopId": "subdued_behemoth",
+   "count": 148
+  },
+  {
+   "troopId": "wardrum_kin",
+   "count": 358
+  },
+  {
+   "troopId": "elephant_tortoise",
+   "count": 111
+  }
+ ],
+ "unsure": []
+}
