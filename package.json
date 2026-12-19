@@ -1,7 +1,7 @@
 {
   "name": "poe2-conqueror-tool",
   "productName": "PoE2 征服者助手",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Path of Exile 2 瓦爾克拉斯征服者：熱鍵辨識敵方陣容，推薦克制陣型的 overlay。",
   "main": "dist/main.js",
   "type": "commonjs",
