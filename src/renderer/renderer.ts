@@ -8,7 +8,8 @@ import { t, type StringKey } from '../shared/strings';
 import { h } from './dom';
 import { clampCount, renderPicker } from './picker';
 import { renderSettings } from './settingsView';
-import { renderBody } from './view';
+import { renderBody, renderRoster } from './view';
+import { ownedMap, planOptions, type SavedRoster } from '../shared/roster';
 
 declare global {
   interface Window {
@@ -26,7 +27,8 @@ let settings: Settings = DEFAULT_SETTINGS;
 let army: EnemyArmy = [];
 let confidence: (number | null)[] = [];
 let plan: CounterPlan | null = null;
-let options: PlanOptions = { myFaction: 'all', excludeNeutral: false };
+let roster: SavedRoster | null = null;
+let options: PlanOptions = planOptions(DEFAULT_SETTINGS, null);
 let screen: Size = { width: window.innerWidth, height: window.innerHeight };
 let anchor: ResultPayload['panel'] = null;
 let timingText = '';
@@ -39,41 +41,43 @@ function interactive(el: HTMLElement): HTMLElement {
   return el;
 }
 
-function frame(title: string, ...children: (Node | null)[]): HTMLElement {
+function frame(title: string, hint: StringKey, ...children: (Node | null)[]): HTMLElement {
   const settingsBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.settings'), onclick: () => showSettings(null) }, '⚙');
   const closeBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.close'), onclick: () => api.hide() }, '×');
   return interactive(
     h(
       'main',
       { class: 'panel' },
-      h('header', {}, h('span', { class: 'title' }, title), h('span', { class: 'hint' }, timingText || t(lang, 'header.hint')), settingsBtn, closeBtn),
+      h('header', {}, h('span', { class: 'title' }, title), h('span', { class: 'hint' }, timingText || t(lang, hint)), settingsBtn, closeBtn),
       ...children,
     ),
   );
 }
 
-/** My faction and the neutral filter, right in the result panel: a forgotten setting is one click away. */
+/** My faction, the neutral filter and the roster filter, right in the result panel: a forgotten setting is one click away. */
 function optionBar(): HTMLElement {
   const factions = ['all', ...FACTIONS.filter((f) => f !== 'none')] as (Faction | 'all')[];
-  const chip = (label: string, on: boolean, next: PlanOptions) =>
-    h('button', { class: `opt-chip${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => void applyOptions(next) }, label);
+  const chip = (label: string, on: boolean, patch: Partial<Settings>) =>
+    h('button', { class: `opt-chip${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => void applySettings(patch) }, `${on && patch.myFaction === undefined ? '✓ ' : ''}${label}`);
   return h(
     'div',
     { class: 'opt-bar' },
     h('span', { class: 'opt-label' }, t(lang, 'settings.faction')),
-    ...factions.map((f) => chip(t(lang, `faction.${f}`), options.myFaction === f, { ...options, myFaction: f })),
+    ...factions.map((f) => chip(t(lang, `faction.${f}`), settings.myFaction === f, { myFaction: f })),
     h('span', { class: 'opt-sep' }),
-    chip(`${options.excludeNeutral ? '✓ ' : ''}${t(lang, 'settings.excludeNeutral')}`, options.excludeNeutral, { ...options, excludeNeutral: !options.excludeNeutral }),
+    chip(t(lang, 'settings.excludeNeutral'), settings.excludeNeutral, { excludeNeutral: !settings.excludeNeutral }),
+    roster && chip(t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
   );
 }
 
 /** Re-plans the army on screen and keeps the choice for the next hotkey press. */
-async function applyOptions(next: PlanOptions): Promise<void> {
-  options = next;
+async function applySettings(patch: Partial<Settings>): Promise<void> {
+  settings = { ...settings, ...patch };
+  options = planOptions(settings, roster);
   recompute();
   timingText = '';
   render();
-  const res = await api.saveSettings({ ...settings, myFaction: next.myFaction, excludeNeutral: next.excludeNeutral });
+  const res = await api.saveSettings(settings);
   settings = res.settings;
 }
 
@@ -93,7 +97,8 @@ function setSlot(i: number, v: { troopId: string; count: number } | null): void 
 }
 
 let bodyEl: HTMLElement | null = null;
-const makeBody = (): HTMLElement => renderBody({ lang, troops: TROOP_BY_ID, army, confidence, plan, onEditSlot: (i) => ((pickerSlot = i), render()) });
+const makeBody = (): HTMLElement =>
+  renderBody({ lang, troops: TROOP_BY_ID, army, confidence, plan, owned: roster ? ownedMap(roster) : null, onEditSlot: (i) => ((pickerSlot = i), render()) });
 
 /** Redraw the boards and lists only, so an open picker keeps its focus while a count changes. */
 function refreshBody(): void {
@@ -104,7 +109,7 @@ function refreshBody(): void {
 
 function render(): void {
   bodyEl = makeBody();
-  const panel = frame(t(lang, 'header.title'), optionBar(), bodyEl);
+  const panel = frame(t(lang, 'header.title'), 'header.hint', optionBar(), bodyEl);
   if (pickerSlot !== null) {
     const i = pickerSlot;
     panel.append(
@@ -145,6 +150,18 @@ function showMessage(key: StringKey, detail?: string): void {
   api.setInteractive(false);
 }
 
+function showRoster(r: SavedRoster): void {
+  roster = r;
+  pickerSlot = null;
+  timingText = '';
+  const panel = frame(t(lang, 'roster.title'), 'header.hintClose', renderRoster(lang, TROOP_BY_ID, r));
+  panel.classList.add('roster-panel');
+  root.replaceChildren(panel);
+  const pos = placePanel(null, { width: panel.offsetWidth, height: panel.offsetHeight }, screen);
+  panel.style.left = `${pos.x}px`;
+  panel.style.top = `${pos.y}px`;
+}
+
 function showSettings(error: string | null): void {
   pickerSlot = null;
   const panel = interactive(
@@ -160,7 +177,7 @@ function showSettings(error: string | null): void {
           settings = res.settings;
           lang = settings.language;
           if (!res.ok) return showSettings(res.error ? t(lang, res.error) : null);
-          options = { myFaction: settings.myFaction, excludeNeutral: settings.excludeNeutral };
+          options = planOptions(settings, roster);
           api.hide();
         },
       }),
@@ -175,12 +192,14 @@ api.onShow(async (ev: ShowEvent) => {
   screen = { width: window.innerWidth, height: window.innerHeight };
   if (ev.kind === 'message') showMessage(ev.key, ev.detail);
   else if (ev.kind === 'settings') showSettings(null);
+  else if (ev.kind === 'roster') showRoster(ev.roster);
   else {
     const r = ev.result;
     army = r.army;
     confidence = r.confidence;
     plan = r.plan;
     options = r.options;
+    roster = r.roster;
     anchor = r.panel;
     pickerSlot = null;
     timingText = r.timings ? t(lang, 'timing.total', { ms: Math.round(r.timings.totalMs) }) : '';
@@ -188,6 +207,7 @@ api.onShow(async (ev: ShowEvent) => {
   }
   await Promise.all(Array.from(document.images).map((i) => i.decode().catch(() => undefined)));
   if (ev.kind === 'result') render(); // re-place now the images have their final size
+  else if (ev.kind === 'roster') showRoster(ev.roster);
   api.rendered();
 });
 
@@ -196,6 +216,6 @@ window.addEventListener('keydown', (e) => e.key === 'Escape' && api.hide());
 void api.getSettings().then((s) => {
   settings = s;
   lang = s.language;
-  options = { myFaction: s.myFaction, excludeNeutral: s.excludeNeutral };
+  options = planOptions(s, roster);
   api.ready();
 });

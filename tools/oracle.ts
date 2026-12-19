@@ -107,7 +107,7 @@ function genCase(rand: () => number, names: string[]): Case {
   const filled = 1 + Math.floor(rand() * 8);
   const idx = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => rand() - 0.5).slice(0, filled);
   for (const i of idx) slots[i] = { name: names[Math.floor(rand() * names.length)]!, count: 1 + Math.floor(rand() * 2000) };
-  return { slots, options: { myFaction: FACTIONS[Math.floor(rand() * FACTIONS.length)]!, excludeNeutral: rand() < 0.3 } };
+  return { slots, options: { myFaction: FACTIONS[Math.floor(rand() * FACTIONS.length)]!, excludeNeutral: rand() < 0.3, owned: null, splitStacks: true } };
 }
 
 const FIELDS = ['front', 'back', 'tagKey', 'recommended', 'supports', 'avoid', 'breakdown', 'totals'] as const;

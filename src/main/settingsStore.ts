@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { parseRoster, type SavedRoster } from '../shared/roster';
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from '../shared/settings';
 
 export function loadSettings(file: string): Settings {
@@ -10,10 +11,26 @@ export function loadSettings(file: string): Settings {
   }
 }
 
-/** Write to a temp file, then rename over the real one, so a crash never leaves half a file. */
 export function saveSettings(file: string, s: Settings): void {
+  writeJsonAtomic(file, s);
+}
+
+export function loadRoster(file: string, knownIds: ReadonlySet<string>): SavedRoster | null {
+  try {
+    return parseRoster(JSON.parse(readFileSync(file, 'utf8')), knownIds);
+  } catch {
+    return null;
+  }
+}
+
+export function saveRoster(file: string, r: SavedRoster): void {
+  writeJsonAtomic(file, r);
+}
+
+/** Write to a temp file, then rename over the real one, so a crash never leaves half a file. */
+function writeJsonAtomic(file: string, value: unknown): void {
   mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
-  writeFileSync(tmp, JSON.stringify(s, null, 2), 'utf8');
+  writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
   renameSync(tmp, file);
 }

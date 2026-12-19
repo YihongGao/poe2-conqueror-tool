@@ -5,10 +5,14 @@ export interface Settings {
   hotkey: string;
   myFaction: Faction | 'all';
   excludeNeutral: boolean;
+  /** Plan with only the troops of the last roster read (when there is one). */
+  useRoster: boolean;
+  /** One troop may fill several formation slots, as the game allows by splitting a stack. */
+  splitStacks: boolean;
   language: Lang;
 }
 
-export const DEFAULT_SETTINGS: Settings = { hotkey: 'Control+Shift+Q', myFaction: 'all', excludeNeutral: false, language: 'tw' };
+export const DEFAULT_SETTINGS: Settings = { hotkey: 'Control+Shift+Q', myFaction: 'all', excludeNeutral: false, useRoster: true, splitStacks: true, language: 'tw' };
 
 /** Languages the UI is translated into so far. */
 export const ENABLED_LANGS: Lang[] = ['tw'];
@@ -39,6 +43,8 @@ export function parseSettings(raw: unknown): Settings {
     // A neutral-only faction filter makes no sense; 'none' is not a player faction.
     myFaction: faction === 'none' ? d.myFaction : faction,
     excludeNeutral: typeof o.excludeNeutral === 'boolean' ? o.excludeNeutral : d.excludeNeutral,
+    useRoster: typeof o.useRoster === 'boolean' ? o.useRoster : d.useRoster,
+    splitStacks: typeof o.splitStacks === 'boolean' ? o.splitStacks : d.splitStacks,
     language: lang,
   };
 }

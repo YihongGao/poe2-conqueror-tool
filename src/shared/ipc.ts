@@ -1,6 +1,7 @@
 // What crosses the main/renderer boundary.
 import type { CounterPlan, EnemyArmy, PlanOptions } from '../core/types';
 import type { Rect, Size } from './geometry';
+import type { SavedRoster } from './roster';
 import type { Settings } from './settings';
 import type { StringKey } from './strings';
 
@@ -19,6 +20,8 @@ export interface ResultPayload {
   panel: Rect | null;
   plan: CounterPlan | null;
   options: PlanOptions;
+  /** The last roster read, whether or not the plan uses it. */
+  roster: SavedRoster | null;
   screen: Size;
   timings: Timings | null;
 }
@@ -26,6 +29,7 @@ export interface ResultPayload {
 export type ShowEvent =
   | { kind: 'result'; result: ResultPayload }
   | { kind: 'message'; key: StringKey; detail?: string }
+  | { kind: 'roster'; roster: SavedRoster }
   | { kind: 'settings' };
 
 export const CHANNEL = {

@@ -202,8 +202,12 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
   if (active.length === 0) return null;
 
   const stats = armyStats(active);
+  const owned = options.owned;
   const pool = troops.filter(
-    (t) => !(options.excludeNeutral && t.faction === 'none') && (options.myFaction === 'all' || t.faction === options.myFaction || t.faction === 'none'),
+    (t) =>
+      !(options.excludeNeutral && t.faction === 'none') &&
+      (options.myFaction === 'all' || t.faction === options.myFaction || t.faction === 'none') &&
+      (owned === null || (owned[t.id] ?? 0) > 0),
   );
 
   const evaluated = pool.map((t) => ({ t, ev: evaluate(t, stats) }));
@@ -225,6 +229,14 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
   const backPool = pool.filter((t) => t.tags.includes('ranged') || t.buffs.some((b) => BACK_BUFFS.includes(b)));
   const usedFront = new Map<string, number>();
   const usedBack = new Map<string, number>();
+  // How many more slots a troop may take: one without splitting, one per owned unit with a roster.
+  const slotsUsed = new Map<string, number>();
+  const free = (t: Troop): boolean => {
+    const used = slotsUsed.get(t.id) ?? 0;
+    if (!options.splitStacks) return used === 0;
+    return owned === null || used < (owned[t.id] ?? 0);
+  };
+  const take = (t: Troop): void => void slotsUsed.set(t.id, (slotsUsed.get(t.id) ?? 0) + 1);
   const front: CounterPlan['front'] = [];
   const back: CounterPlan['back'] = [];
   for (let col = 0; col < 4; col++) {
@@ -233,19 +245,20 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     const focus = eFront ?? eBack;
 
     const frontEvals = new Map<string, ScoredTroop>();
-    const bestF = pickBest(frontPool, (t) => {
+    const bestF = pickBest(frontPool.filter(free), (t) => {
       const ev = evaluate(t, stats, focus);
       frontEvals.set(t.id, ev);
       return ev.score - 14 * (usedFront.get(t.id) ?? 0);
     });
     if (bestF) {
       usedFront.set(bestF.id, (usedFront.get(bestF.id) ?? 0) + 1);
+      take(bestF);
       front.push({ troopId: bestF.id, tagKey: frontEvals.get(bestF.id)!.reasons[0]?.key ?? bestF.buffs[0] ?? null });
     } else front.push(null);
 
     const wantSupport = col === 1 || col === 2;
     const backEvals = new Map<string, ScoredTroop>();
-    const bestB = pickBest(backPool, (t) => {
+    const bestB = pickBest(backPool.filter(free), (t) => {
       const ev = evaluate(t, stats, eBack ?? focus);
       backEvals.set(t.id, ev);
       let bonus = 0;
@@ -255,6 +268,7 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     });
     if (bestB) {
       usedBack.set(bestB.id, (usedBack.get(bestB.id) ?? 0) + 1);
+      take(bestB);
       const buff = bestB.buffs[0];
       back.push({ troopId: bestB.id, tagKey: wantSupport && buff ? buff : (backEvals.get(bestB.id)!.reasons[0]?.key ?? buff ?? null) });
     } else back.push(null);

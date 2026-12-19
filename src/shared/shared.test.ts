@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUFFS, TAGS, FACTIONS, type EnemyArmy, type TroopTable } from '../core/types';
+import { BUFFS, TAGS, FACTIONS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
+import { parseRoster, type SavedRoster } from './roster';
 import { bgraToRgba, frameRectToDip, placePanel } from './geometry';
 import { acceleratorFromKey, DEFAULT_SETTINGS, isValidHotkey, parseSettings } from './settings';
 import { noteText, STRING_KEYS, t } from './strings';
@@ -14,8 +15,8 @@ describe('settings', () => {
     expect(parseSettings({ hotkey: 'Q', myFaction: 'orc', excludeNeutral: 'yes', language: 'fr' })).toEqual(DEFAULT_SETTINGS);
   });
   it('keeps valid fields and fixes only the bad ones', () => {
-    const s = parseSettings({ hotkey: 'Alt+F5', myFaction: 'karui', excludeNeutral: true, language: 'cn' });
-    expect(s).toEqual({ hotkey: 'Alt+F5', myFaction: 'karui', excludeNeutral: true, language: 'tw' });
+    const s = parseSettings({ hotkey: 'Alt+F5', myFaction: 'karui', excludeNeutral: true, useRoster: false, splitStacks: 'no', language: 'cn' });
+    expect(s).toEqual({ hotkey: 'Alt+F5', myFaction: 'karui', excludeNeutral: true, useRoster: false, splitStacks: true, language: 'tw' });
   });
   it('rejects neutral as a player faction', () => {
     expect(parseSettings({ myFaction: 'none' }).myFaction).toBe('all');
@@ -60,7 +61,7 @@ describe('strings', () => {
     const rand = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
     for (let i = 0; i < 500; i++) {
       const army: EnemyArmy = Array.from({ length: 8 }, () => (rand(4) === 0 ? null : { troopId: troops[rand(troops.length)].id, count: 1 + rand(2000) }));
-      const plan = computeCounterPlan(army, troops, { myFaction: 'all', excludeNeutral: false });
+      const plan = computeCounterPlan(army, troops, { myFaction: 'all', excludeNeutral: false, owned: null, splitStacks: true });
       if (!plan) continue;
       for (const s of [...plan.front, ...plan.back]) if (s?.tagKey) expect(STRING_KEYS).toContain(`chip.${s.tagKey}`);
       for (const it of [...plan.recommended, ...plan.supports]) for (const n of it.reasons) expect(STRING_KEYS).toContain(`reason.${n.key}`);
@@ -83,17 +84,51 @@ describe('strings', () => {
 
 describe('pipeline', () => {
   const frame = { width: 100, height: 100, data: new Uint8Array(0) };
-  const deps = (panel: boolean) => ({
+  const roster: SavedRoster = { scannedAt: '2026-12-19T00:00:00.000Z', troops: [{ troopId: 'jade_warrior', count: 19 }] };
+  let planned: PlanOptions | null = null;
+  const deps = (panel: boolean, rosterCells: { troopId: string; count: number }[] = []) => ({
     recognize: () => ({ panel: panel ? { x: 10, y: 20, width: 30, height: 40 } : null, army: [], slots: [{ confidence: 0.9, score: 0.95, runnerUp: null, digits: { score: 0.9, margin: 0.3 } }, null] }),
-    plan: () => null,
+    readRoster: () => rosterCells,
+    plan: (_a: unknown, _t: unknown, o: PlanOptions) => ((planned = o), null),
     now: () => 0,
+    isoNow: () => '2026-12-19T12:00:00.000Z',
   });
-  it('says no panel when none is found', () => {
-    expect(analyze(frame, 5, { width: 200, height: 200 }, [], { myFaction: 'all', excludeNeutral: false }, deps(false))).toEqual({ kind: 'message', key: 'msg.noPanel' });
+  const screen = { width: 200, height: 200 };
+  it('says no panel when neither the enemy panel nor the roster screen is found', () => {
+    expect(analyze(frame, 5, screen, [], DEFAULT_SETTINGS, null, deps(false))).toEqual({ kind: 'message', key: 'msg.noPanel' });
+  });
+  it('turns a roster screen into one entry per troop, counts summed, largest first', () => {
+    const cells = [{ troopId: 'a', count: 2 }, { troopId: 'b', count: 50 }, { troopId: 'a', count: 21 }];
+    expect(analyze(frame, 5, screen, [], DEFAULT_SETTINGS, null, deps(false, cells))).toEqual({
+      kind: 'roster',
+      roster: { scannedAt: '2026-12-19T12:00:00.000Z', troops: [{ troopId: 'b', count: 50 }, { troopId: 'a', count: 23 }] },
+    });
   });
   it('maps the panel to the window and keeps confidences', () => {
-    const ev = analyze(frame, 5, { width: 200, height: 200 }, [], { myFaction: 'all', excludeNeutral: false }, deps(true));
+    const ev = analyze(frame, 5, screen, [], DEFAULT_SETTINGS, null, deps(true));
     expect(ev.kind === 'result' && ev.result.panel).toEqual({ x: 20, y: 40, width: 60, height: 80 });
     expect(ev.kind === 'result' && ev.result.confidence).toEqual([0.9, null]);
+  });
+  it('plans with the roster only while the setting is on', () => {
+    analyze(frame, 5, screen, [], DEFAULT_SETTINGS, roster, deps(true));
+    expect(planned!.owned).toEqual({ jade_warrior: 19 });
+    analyze(frame, 5, screen, [], { ...DEFAULT_SETTINGS, useRoster: false }, roster, deps(true));
+    expect(planned!.owned).toBeNull();
+    const ev = analyze(frame, 5, screen, [], { ...DEFAULT_SETTINGS, splitStacks: false }, null, deps(true));
+    expect(ev.kind === 'result' && ev.result.options).toMatchObject({ owned: null, splitStacks: false });
+  });
+});
+
+describe('saved roster', () => {
+  const known = new Set(['jade_warrior', 'karui_warrior']);
+  it('keeps known troops with a positive whole count and drops the rest', () => {
+    const raw = { scannedAt: 'x', troops: [{ troopId: 'jade_warrior', count: 19 }, { troopId: 'gone', count: 3 }, { troopId: 'karui_warrior', count: 0 }, { troopId: 'karui_warrior', count: 1.5 }] };
+    expect(parseRoster(raw, known)).toEqual({ scannedAt: 'x', troops: [{ troopId: 'jade_warrior', count: 19 }] });
+  });
+  it('reads anything else as no roster', () => {
+    for (const raw of [null, 3, {}, { scannedAt: 'x', troops: [] }, { scannedAt: 1, troops: [{ troopId: 'jade_warrior', count: 1 }] }]) expect(parseRoster(raw, known)).toBeNull();
+  });
+  it('gives older settings files the new defaults', () => {
+    expect(parseSettings({ hotkey: 'Control+Shift+Q', myFaction: 'karui', excludeNeutral: true, language: 'tw' })).toMatchObject({ useRoster: true, splitStacks: true, myFaction: 'karui' });
   });
 });

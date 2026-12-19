@@ -89,7 +89,7 @@ export interface Recognition {
   slots: (SlotReading | null)[];
 }
 
-function matchTroop(frame: Rgba, templates: PortraitTemplates, x: number, y: number, scale: number) {
+export function matchTroop(frame: Rgba, templates: PortraitTemplates, x: number, y: number, scale: number) {
   const cell = normalise(resizeArea(frame, x + CELL_INNER.dx * scale, y + CELL_INNER.dy * scale, CELL_INNER.w * scale, CELL_INNER.h * scale, MATCH_W, MATCH_H));
   let best = -1, bestI = -1, second = -1, secondI = -1;
   for (let t = 0; t < templates.vectors.length; t++) {

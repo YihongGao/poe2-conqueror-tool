@@ -1,0 +1,116 @@
+{
+ "cells": [
+  {
+   "troopId": "honoured_warmaster",
+   "count": 56
+  },
+  {
+   "troopId": "jade_spearwoman",
+   "count": 29
+  },
+  {
+   "troopId": "ngamahu_devastator",
+   "count": 18
+  },
+  {
+   "troopId": "azak_spearfighter",
+   "count": 1376
+  },
+  {
+   "troopId": "elephant_tortoise",
+   "count": 27
+  },
+  {
+   "troopId": "lost_men_brute",
+   "count": 3
+  },
+  {
+   "troopId": "drudge_osseodon",
+   "count": 3
+  },
+  {
+   "troopId": "gargoyle_demon",
+   "count": 1
+  },
+  {
+   "troopId": "shaman_kin",
+   "count": 448
+  },
+  {
+   "troopId": "blackbark_demolisher",
+   "count": 320
+  },
+  {
+   "troopId": "gemling_sniper",
+   "count": 1858
+  },
+  {
+   "troopId": "ancestral_guide",
+   "count": 569
+  },
+  {
+   "troopId": "cultist_archer",
+   "count": 5
+  },
+  {
+   "troopId": "ezomyte_cleaver",
+   "count": 2
+  },
+  {
+   "troopId": "adventurer",
+   "count": 1
+  },
+  {
+   "troopId": "skeleton_spriggan",
+   "count": 3
+  },
+  {
+   "troopId": "faridun_spearwoman",
+   "count": 1000
+  },
+  {
+   "troopId": "faridun_javelineer",
+   "count": 19
+  },
+  {
+   "troopId": "faridun_tormentor",
+   "count": 716
+  },
+  {
+   "troopId": "karui_warrior",
+   "count": 3
+  },
+  {
+   "troopId": "jade_warrior",
+   "count": 19
+  },
+  {
+   "troopId": "ancestral_hornbearer",
+   "count": 2
+  },
+  {
+   "troopId": "ngamahu_ravager",
+   "count": 1
+  },
+  {
+   "troopId": "cultist_witch",
+   "count": 217
+  },
+  {
+   "troopId": "ancestral_hornbearer",
+   "count": 21
+  },
+  {
+   "troopId": "feral_kin",
+   "count": 1000
+  },
+  {
+   "troopId": "ezomyte_sharpshooter",
+   "count": 375
+  },
+  {
+   "troopId": "iron_thaumaturgist",
+   "count": 580
+  }
+ ]
+}

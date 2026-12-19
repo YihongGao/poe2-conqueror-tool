@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import troopTable from '../../data/troops.json';
 import { computeCounterPlan } from './engine';
@@ -5,7 +6,7 @@ import type { EnemyArmy, PlanOptions, Troop, TroopTable } from './types';
 
 const troops = (troopTable as TroopTable).troops;
 const byId = new Map(troops.map((t) => [t.id, t]));
-const all: PlanOptions = { myFaction: 'all', excludeNeutral: false };
+const all: PlanOptions = { myFaction: 'all', excludeNeutral: false, owned: null, splitStacks: true };
 
 /** Slots 0..3 = back row, 4..7 = front row. */
 function army(placements: Record<number, [string, number]>): EnemyArmy {
@@ -74,9 +75,9 @@ describe('computeCounterPlan', () => {
       for (const slot of [...plan.front, ...plan.back]) if (slot) ids.push(slot.troopId);
       return new Set(ids.map((id) => get(id).faction));
     };
-    const karui = computeCounterPlan(enemy, troops, { myFaction: 'karui', excludeNeutral: false })!;
+    const karui = computeCounterPlan(enemy, troops, { myFaction: 'karui', excludeNeutral: false, owned: null, splitStacks: true })!;
     expect([...factionsOf(karui)].every((f) => f === 'karui' || f === 'none')).toBe(true);
-    const karuiOnly = computeCounterPlan(enemy, troops, { myFaction: 'karui', excludeNeutral: true })!;
+    const karuiOnly = computeCounterPlan(enemy, troops, { myFaction: 'karui', excludeNeutral: true, owned: null, splitStacks: true })!;
     expect([...factionsOf(karuiOnly)]).toEqual(['karui']);
   });
 
@@ -90,6 +91,41 @@ describe('computeCounterPlan', () => {
       const support = t.buffs.some((b) => ['front_invigorate', 'front_intangible', 'aligned_inspire', 'aligned_siphon'].includes(b));
       expect(t.tags.includes('ranged') || support).toBe(true);
     }
+  });
+
+  const idsIn = (plan: NonNullable<ReturnType<typeof computeCounterPlan>>) => [
+    ...[...plan.recommended, ...plan.supports, ...plan.avoid].map((x) => x.troopId),
+    ...[...plan.front, ...plan.back].flatMap((slot) => (slot ? [slot.troopId] : [])),
+  ];
+  const slotIds = (plan: NonNullable<ReturnType<typeof computeCounterPlan>>) => [...plan.front, ...plan.back].flatMap((slot) => (slot ? [slot.troopId] : []));
+  const timesEach = (ids: string[]) => ids.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map<string, number>());
+  // The roster fixture's troops (fixtures/screenshots/roster-01.json), summed per troop.
+  const roster: Record<string, number> = {};
+  for (const c of JSON.parse(fs.readFileSync('fixtures/screenshots/roster-01.json', 'utf8')).cells as { troopId: string; count: number }[]) roster[c.troopId] = (roster[c.troopId] ?? 0) + c.count;
+  const enemy = army({ 0: ['azak_shaman', 300], 1: ['cultist_archer', 200], 4: ['serpent_clan', 500], 5: ['hedge_knight', 400], 6: ['quadrilla', 100] });
+
+  it('recommends only owned troops when given a roster', () => {
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: roster })!;
+    expect(idsIn(plan).length).toBeGreaterThan(0);
+    for (const id of idsIn(plan)) expect(roster[id]).toBeGreaterThan(0);
+  });
+
+  it('puts a troop in at most one slot when stacks may not be split', () => {
+    for (const owned of [null, roster]) {
+      const plan = computeCounterPlan(enemy, troops, { ...all, owned, splitStacks: false })!;
+      for (const n of timesEach(slotIds(plan)).values()) expect(n).toBe(1);
+    }
+  });
+
+  it('splits a stack over no more slots than it has units', () => {
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: roster })!;
+    for (const [id, n] of timesEach(slotIds(plan))) expect(n).toBeLessThanOrEqual(roster[id]!);
+  });
+
+  it('leaves slots empty when the roster cannot fill them', () => {
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: { jade_warrior: 19 }, splitStacks: false })!;
+    expect(slotIds(plan).length).toBeLessThanOrEqual(1);
+    expect(plan.front.filter((slot) => slot === null).length + plan.back.filter((slot) => slot === null).length).toBeGreaterThanOrEqual(7);
   });
 
   it('is deterministic and does not depend on the options object being reused', () => {

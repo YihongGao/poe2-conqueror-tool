@@ -2,6 +2,7 @@
 import type { CounterPlan, EnemyArmy, FormationSlot, ScoredTroop, Tag, Troop } from '../core/types';
 import { noteText, t } from '../shared/strings';
 import type { Lang } from '../core/types';
+import type { SavedRoster } from '../shared/roster';
 import { h, portraitUrl } from './dom';
 
 /** Below this match confidence a slot is flagged for the player to check. */
@@ -24,6 +25,8 @@ export interface ViewCtx {
   army: EnemyArmy;
   confidence: (number | null)[];
   plan: CounterPlan | null;
+  /** The player's troops from the last roster read, or null before the first one. */
+  owned: Readonly<Record<string, number>> | null;
   onEditSlot: (index: number) => void;
 }
 
@@ -73,12 +76,34 @@ function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
           portrait(tr),
           h('div', { class: 'name' }, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
           s?.tagKey && h('span', { class: 'chip' }, noteText(c.lang, 'chip', s.tagKey)),
+          s && c.owned && ownedBadge(c.lang, c.owned[s.troopId] ?? 0),
         ),
       );
     }
     board.append(row);
   }
   return board;
+}
+
+function ownedBadge(lang: Lang, n: number): HTMLElement {
+  return n > 0 ? h('span', { class: 'owned' }, t(lang, 'card.owned', { n: n.toLocaleString('en-US') })) : h('span', { class: 'owned none' }, t(lang, 'card.notOwned'));
+}
+
+/** The troops just read from the army roster screen, for the player to check. */
+export function renderRoster(lang: Lang, troops: Map<string, Troop>, roster: SavedRoster): HTMLElement {
+  const total = roster.troops.reduce((a, x) => a + x.count, 0);
+  const grid = h('div', { class: 'roster-grid' });
+  for (const x of roster.troops) {
+    const tr = troops.get(x.troopId);
+    grid.append(h('div', { class: 'card mine' }, portrait(tr), h('div', { class: 'name' }, tr ? tr.name[lang] : x.troopId), h('span', { class: 'count' }, `×${x.count.toLocaleString('en-US')}`)));
+  }
+  return h(
+    'div',
+    { class: 'body' },
+    h('div', { class: 'roster-summary' }, t(lang, 'roster.summary', { kinds: roster.troops.length, total: total.toLocaleString('en-US') })),
+    h('div', { class: 'muted small' }, t(lang, 'roster.hint')),
+    grid,
+  );
 }
 
 function troopList(c: ViewCtx, title: string, items: ScoredTroop[], kind: 'good' | 'support' | 'bad'): HTMLElement {

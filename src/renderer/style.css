@@ -116,3 +116,9 @@ header .hint { flex: 1; text-align: right; font-size: 0.78rem; color: var(--text
 .opt-chip:hover { background: var(--button-hover); }
 .opt-chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .opt-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line-strong); }
+
+.owned { position: absolute; top: 2px; right: 3px; padding: 0 5px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); background: rgba(0, 0, 0, 0.55); border-radius: 8px; }
+.owned.none { color: #fff; background: var(--danger); }
+.roster-panel { width: 760px; }
+.roster-summary { font-size: 1.05rem; font-weight: 600; color: var(--accent-strong); }
+.roster-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }

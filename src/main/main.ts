@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { computeCounterPlan } from '../core/engine';
 import { buildTemplates, recognizeArmy, type PortraitTemplates } from '../core/recognize';
-import type { EnemyArmy, PlanOptions, Rgba, TroopTable } from '../core/types';
+import type { EnemyArmy, Rgba, TroopTable } from '../core/types';
 import troopData from '../../data/troops.json';
 import { CHANNEL, type ShowEvent, type ResultPayload, type SaveResult } from '../shared/ipc';
 import { isValidHotkey, parseSettings, type Settings } from '../shared/settings';
@@ -11,7 +11,9 @@ import { t } from '../shared/strings';
 import { captureGame, loadPng, toRgba } from './capture';
 import { analyze } from './pipeline';
 import { bgraToRgba } from '../shared/geometry';
-import { loadSettings, saveSettings } from './settingsStore';
+import { loadRoster, loadSettings, saveRoster, saveSettings } from './settingsStore';
+import { recognizeRoster } from '../core/roster';
+import { planOptions, type SavedRoster } from '../shared/roster';
 
 const TROOPS = (troopData as TroopTable).troops;
 const HIDE_MESSAGE_MS = 4000;
@@ -35,6 +37,8 @@ let tray: Tray | null = null;
 let refreshTray: () => void = () => undefined;
 let settings: Settings;
 let settingsFile: string;
+let roster: SavedRoster | null = null;
+let rosterFile: string;
 let templates: PortraitTemplates | null = null;
 let templateError: string | null = null;
 let visible = false;
@@ -52,7 +56,6 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => showSettings());
 }
 
-const planOptions = (): PlanOptions => ({ myFaction: settings.myFaction, excludeNeutral: settings.excludeNeutral });
 
 function log(msg: string, extra?: unknown): void {
   console.log(`[conqueror] ${msg}`, extra === undefined ? '' : JSON.stringify(extra));
@@ -140,8 +143,19 @@ async function onHotkey(): Promise<void> {
     log('captured', { ms: Math.round(captureMs), width: frame.width, height: frame.height });
     if (DEV_SAVE_FRAME) saveFrame(frame, DEV_SAVE_FRAME);
     if (id !== runId) return;
-    const ev = analyze(frame, captureMs, display.size, TROOPS, planOptions(), { recognize: (f) => recognizeArmy(f, templates!), plan: computeCounterPlan, now: () => performance.now() });
+    const ev = analyze(frame, captureMs, display.size, TROOPS, settings, roster, {
+      recognize: (f) => recognizeArmy(f, templates!),
+      readRoster: (f) => recognizeRoster(f, templates!),
+      plan: computeCounterPlan,
+      now: () => performance.now(),
+      isoNow: () => new Date().toISOString(),
+    });
     if (ev.kind === 'result') log('timings', ev.result.timings);
+    if (ev.kind === 'roster') {
+      roster = ev.roster;
+      saveRoster(rosterFile, roster);
+      log('roster saved', { troops: roster.troops.length, ms: Math.round(performance.now() - start) });
+    }
     present(ev, display);
   } catch (e) {
     log('run failed', String(e));
@@ -158,7 +172,8 @@ function runFixture(file: string): void {
     confidence: raw.confidence ?? [],
     panel: raw.panel ?? null,
     plan: raw.plan ?? null,
-    options: raw.options ?? planOptions(),
+    options: raw.options ?? planOptions(settings, roster),
+    roster: raw.roster ?? roster,
     screen: display.size,
     timings: raw.timings ?? null,
   };
@@ -250,6 +265,8 @@ async function checkForUpdates(): Promise<void> {
 app.whenReady().then(() => {
   settingsFile = path.join(app.getPath('userData'), 'settings.json');
   settings = loadSettings(settingsFile);
+  rosterFile = path.join(app.getPath('userData'), 'roster.json');
+  roster = loadRoster(rosterFile, new Set(TROOPS.map((t) => t.id)));
   overlay = createOverlay();
   buildTemplatesFromDisk();
   buildTray();

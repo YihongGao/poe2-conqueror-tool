@@ -126,6 +126,10 @@ export interface PlanOptions {
   myFaction: Faction | 'all';
   /** Leave neutral troops out of the candidates. */
   excludeNeutral: boolean;
+  /** Troops the player owns, troop id → count; null allows every troop. */
+  owned: Readonly<Record<string, number>> | null;
+  /** One troop may fill several formation slots (the game lets a stack be split); with `owned`, at most one slot per unit. */
+  splitStacks: boolean;
 }
 
 /** An RGBA image in memory, row-major, 4 bytes per pixel. */

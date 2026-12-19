@@ -33,6 +33,12 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
   const neutral = h('input', { type: 'checkbox', checked: draft.excludeNeutral });
   neutral.addEventListener('change', () => (draft.excludeNeutral = neutral.checked));
 
+  const useRoster = h('input', { type: 'checkbox', checked: draft.useRoster });
+  useRoster.addEventListener('change', () => (draft.useRoster = useRoster.checked));
+
+  const split = h('input', { type: 'checkbox', checked: draft.splitStacks });
+  split.addEventListener('change', () => (draft.splitStacks = split.checked));
+
   const language = h('select', { class: 'select' });
   for (const l of ['tw', 'cn', 'en'] as Lang[]) {
     language.append(h('option', { value: l, selected: l === draft.language, disabled: !ENABLED_LANGS.includes(l) }, t(lang, `lang.${l}`)));
@@ -47,6 +53,8 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
     h('div', { class: 'muted small' }, t(lang, 'settings.hotkeyHint')),
     h('label', { class: 'field' }, t(lang, 'settings.faction'), faction),
     h('label', { class: 'field check' }, neutral, t(lang, 'settings.excludeNeutral')),
+    h('label', { class: 'field check' }, useRoster, t(lang, 'option.useRoster')),
+    h('label', { class: 'field check' }, split, t(lang, 'settings.splitStacks')),
     h('label', { class: 'field' }, t(lang, 'settings.language'), language),
     o.error && h('div', { class: 'error' }, o.error),
     h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: o.onCancel }, t(lang, 'settings.cancel')), h('button', { class: 'btn primary', onclick: () => o.onSave(draft) }, t(lang, 'settings.save'))),
