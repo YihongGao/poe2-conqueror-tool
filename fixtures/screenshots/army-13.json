@@ -1,0 +1,39 @@
+{
+ "army": [
+  {
+   "troopId": "faridun_tormentor",
+   "count": 551
+  },
+  {
+   "troopId": "cultist_archer",
+   "count": 538
+  },
+  {
+   "troopId": "cultist_archer",
+   "count": 429
+  },
+  {
+   "troopId": "skeleton_spriggan",
+   "count": 459
+  },
+  {
+   "troopId": "skeleton_spriggan",
+   "count": 664
+  },
+  {
+   "troopId": "skeleton_spriggan",
+   "count": 585
+  },
+  {
+   "troopId": "skeleton_spriggan",
+   "count": 553
+  },
+  {
+   "troopId": "skeleton_spriggan",
+   "count": 437
+  }
+ ],
+ "unsure": [],
+ "minPower": 17876,
+ "siege": true
+}

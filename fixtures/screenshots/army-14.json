@@ -1,0 +1,39 @@
+{
+ "army": [
+  {
+   "troopId": "seraph_of_blind_devotion",
+   "count": 82
+  },
+  {
+   "troopId": "jade_spearwoman",
+   "count": 370
+  },
+  {
+   "troopId": "tasalio_trawler",
+   "count": 770
+  },
+  {
+   "troopId": "jade_spearwoman",
+   "count": 335
+  },
+  {
+   "troopId": "tasalio_trawler",
+   "count": 979
+  },
+  {
+   "troopId": "ancestral_hornbearer",
+   "count": 762
+  },
+  {
+   "troopId": "tasalio_trawler",
+   "count": 463
+  },
+  {
+   "troopId": "karui_warrior",
+   "count": 924
+  }
+ ],
+ "unsure": [],
+ "minPower": 26811,
+ "siege": false
+}

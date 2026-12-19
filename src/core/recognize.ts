@@ -1,6 +1,6 @@
 // Screen recognition: finds the enemy army panel in a full game frame and reads its 8 slots
 // (troop and count). Pure TypeScript over RGBA pixels, no I/O.
-import { readCount, readDigits } from './digits';
+import { readCount, readDigits, scaledBox, type Box } from './digits';
 import { resizeArea } from './image';
 import { CELL_INNER, CELL_OUTER, CELL_PITCH, cellRect, locateGrid, type Grid } from './locate';
 import type { EnemyArmy, Rgba } from './types';
@@ -131,15 +131,20 @@ function confidence(troop: { best: number; second: number }, digits: { score: nu
 const REQUIREMENT = { dx: 320, w: 130, h: 36, plainDy: 98, siegeDy: 184 } as const;
 const REQUIREMENT_SCORE = 0.75;
 
+/** Where the 需求 number sits: with a Siege Weapon line above it, or without. */
+export function requirementBox(grid: Grid, siege: boolean): Box {
+  const bottom = (CELL_PITCH.y + CELL_OUTER.h) * grid.scale;
+  return scaledBox(grid.x, grid.y + bottom, REQUIREMENT.dx, siege ? REQUIREMENT.siegeDy : REQUIREMENT.plainDy, REQUIREMENT.w, REQUIREMENT.h, grid.scale);
+}
+
 function readRequirement(frame: Rgba, grid: Grid): { minPower: number | null; siege: boolean } {
-  const bottom = grid.y + (CELL_PITCH.y + CELL_OUTER.h) * grid.scale;
-  const at = (dy: number) => {
-    const r = readDigits(frame, { x: Math.round(grid.x + REQUIREMENT.dx * grid.scale), y: Math.round(bottom + dy * grid.scale), w: Math.round(REQUIREMENT.w * grid.scale), h: Math.round(REQUIREMENT.h * grid.scale) });
+  const at = (siege: boolean) => {
+    const r = readDigits(frame, requirementBox(grid, siege));
     return r.count !== null && r.score >= REQUIREMENT_SCORE ? r.count : null;
   };
-  const plain = at(REQUIREMENT.plainDy);
+  const plain = at(false);
   if (plain !== null) return { minPower: plain, siege: false };
-  const siege = at(REQUIREMENT.siegeDy);
+  const siege = at(true);
   return { minPower: siege, siege: siege !== null };
 }
 

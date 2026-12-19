@@ -26,14 +26,14 @@ npm run package        # 產生 release/ 下的安裝檔
 | `--frame <png>` | 用這張截圖代替螢幕截圖，啟動後立刻分析一次 |
 | `--plan-fixture <json>` | 不辨識也不計算，直接顯示這份結果 |
 | `--capture` | 啟動後立刻截一次真正的螢幕並分析 |
-| `--save-frame <png>` | 把截到的畫面存檔，檢查辨識器看到什麼 |
+| `--save-frame <png 或資料夾>` | 把截到的畫面存檔，檢查辨識器看到什麼；給資料夾時每次截圖各存一張 |
 | `--shot <png>` | 面板畫好後存一張截圖 |
 | `--fake-update <版本>` | 假裝是安裝版並找到這個新版本，可以走完更新提示與下載進度 |
 | `--data-dir <資料夾>` | 改用這個資料夾存設定與兵種庫，例如空資料夾可以看第一次啟動的樣子 |
 
 開發版的資料存在 `%APPDATA%\poe2-conqueror-tool-dev`，正式版存在 `%APPDATA%\poe2-conqueror-tool`。
 
-`fixtures/screenshots/` 是辨識用的 4K 遊戲截圖與正確答案。
+`fixtures/screenshots/` 是辨識用的遊戲截圖與正確答案，涵蓋 3840×2160、2560×1440 與 1920×1080。
 
 ## 推薦邏輯
 

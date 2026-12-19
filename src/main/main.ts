@@ -1,5 +1,5 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, Tray, type Display } from 'electron';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { computeCounterPlan } from '../core/engine';
 import { buildTemplates, recognizeArmy, type PortraitTemplates } from '../core/recognize';
@@ -125,7 +125,9 @@ function msg(key: Parameters<typeof t>[1], display: Display): void {
   present({ kind: 'message', key }, display);
 }
 
-function saveFrame(frame: Rgba, file: string): void {
+/** Saves the captured frame; a folder gets one file per capture, named by its size and time. */
+function saveFrame(frame: Rgba, target: string): void {
+  const file = existsSync(target) && statSync(target).isDirectory() ? path.join(target, `frame-${frame.width}x${frame.height}-${Date.now()}.png`) : target;
   const bgra = Buffer.from(bgraToRgba(frame.data as Uint8Array, frame.width, frame.height).data);
   writeFileSync(file, nativeImage.createFromBitmap(bgra, { width: frame.width, height: frame.height }).toPNG());
   log('frame saved', { file, width: frame.width, height: frame.height });

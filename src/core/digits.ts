@@ -32,12 +32,23 @@ export interface Box {
 
 /** The text area of the count label under an enemy-panel cell whose outer frame starts at (x, y). */
 export function labelTextBox(x: number, y: number, scale: number): Box {
-  return { x: Math.round(x + TEXT.dx * scale), y: Math.round(y + TEXT.dy * scale), w: Math.round(TEXT.w * scale), h: Math.round(TEXT.h * scale) };
+  return scaledBox(x, y, TEXT.dx, TEXT.dy, TEXT.w, TEXT.h, scale);
+}
+
+/**
+ * A box given in 4K pixels from (x, y), scaled. Each edge is rounded on its own: rounding the size instead can reach a
+ * row past the box at 1080p, where one row is a twelfth of a label.
+ */
+export function scaledBox(x: number, y: number, dx: number, dy: number, w: number, h: number, scale: number): Box {
+  const left = Math.round(x + dx * scale), top = Math.round(y + dy * scale);
+  return { x: left, y: top, w: Math.round(x + (dx + w) * scale) - left, h: Math.round(y + (dy + h) * scale) - top };
 }
 
 export interface DigitTemplates {
-  /** Index = digit 0..9; each a centred, unit-length GLYPH_W×GLYPH_H vector. */
+  /** Centred, unit-length GLYPH_W×GLYPH_H vectors, several per digit: one per font size the game draws counts in. */
   readonly vectors: Float32Array[];
+  /** The digit 0..9 each vector stands for. */
+  readonly digits: number[];
 }
 
 export interface CountReading {
@@ -48,6 +59,8 @@ export interface CountReading {
   score: number;
   /** One feature vector per digit glyph (before normalisation), for the template builder. */
   glyphs: Float32Array[];
+  /** Digit height in frame pixels, 0 with no glyph: the font size the templates are grouped by. */
+  height: number;
 }
 
 export function centreUnit(v: ArrayLike<number>): Float32Array {
@@ -65,11 +78,13 @@ export function centreUnit(v: ArrayLike<number>): Float32Array {
   return out;
 }
 
-export const digitTemplates: DigitTemplates = {
-  vectors: Object.keys(glyphData.digits)
-    .sort()
-    .map((d) => centreUnit((glyphData.digits as Record<string, number[]>)[d]!)),
-};
+/** The templates of src/core/glyphs.json, built by tools/buildGlyphs.ts. */
+export const digitTemplates: DigitTemplates = templatesFrom(glyphData.sets as { px: number; digits: Record<string, number[]> }[]);
+
+export function templatesFrom(sets: readonly { px: number; digits: Record<string, number[]> }[]): DigitTemplates {
+  const entries = sets.flatMap((set) => Object.entries(set.digits).map(([d, v]) => ({ digit: Number(d), vector: centreUnit(v) })));
+  return { vectors: entries.map((e) => e.vector), digits: entries.map((e) => e.digit) };
+}
 
 interface Span {
   x0: number;
@@ -83,7 +98,7 @@ interface Span {
  * `beyondLabel`: the box reaches past the label on both sides, so anything touching a side is outside the label (the
  * portrait behind it) and a thin full-height line anywhere is the label's own border.
  */
-export function extractGlyphs(frame: Rgba, box: Box, beyondLabel = false): Float32Array[] {
+export function extractGlyphs(frame: Rgba, box: Box, beyondLabel = false): { features: Float32Array[]; height: number } {
   const { x: tx, y: ty, w: tw, h: th } = box;
   const { data, width } = frame;
   const lum = new Float32Array(tw * th);
@@ -93,6 +108,7 @@ export function extractGlyphs(frame: Rgba, box: Box, beyondLabel = false): Float
       lum[j * tw + i] = luma(data[p]!, data[p + 1]!, data[p + 2]!);
     }
   }
+  dropCommas(lum, tw, th);
   // Split on empty columns. Past the label, its border is a column lit nearly top to bottom (no digit is that tall
   // in the box) that can touch a digit: it counts as empty, so the digit stays a span of its own.
   const lit = (i: number) => {
@@ -135,7 +151,7 @@ export function extractGlyphs(frame: Rgba, box: Box, beyondLabel = false): Float
   for (let k = spans.length - 1; k >= 0; k--) if (isBoxEdge(spans[k]!)) spans.splice(k, 1);
   const tallest = Math.max(0, ...spans.map((s) => s.y1 - s.y0 + 1));
   const digits = spans.filter((s) => s.y1 - s.y0 + 1 >= tallest * 0.6);
-  if (digits.length === 0) return [];
+  if (digits.length === 0) return { features: [], height: 0 };
   const top = Math.min(...digits.map((s) => s.y0));
   const bottom = Math.max(...digits.map((s) => s.y1)) + 1;
   const height = bottom - top;
@@ -146,7 +162,31 @@ export function extractGlyphs(frame: Rgba, box: Box, beyondLabel = false): Float
     const k = Math.max(1, Math.round(w / (height * DIGIT_PITCH)));
     return Array.from({ length: k }, (_, i) => s.x0 + ((i + 0.5) * w) / k);
   });
-  return centres.map((c) => glyphFeature(lum, tw, th, c - canvas / 2, top, canvas, height));
+  return { features: centres.map((c) => glyphFeature(lum, tw, th, c - canvas / 2, top, canvas, height)), height };
+}
+
+/**
+ * Blanks the thousands commas. A comma is the only mark that starts in the lower half of the digits and ends below their
+ * baseline. At 1080p it is two pixels wide and touches the next digit, so cutting on empty columns alone would join them.
+ */
+function dropCommas(lum: Float32Array, tw: number, th: number): void {
+  const top = new Int32Array(tw).fill(-1), bottom = new Int32Array(tw).fill(-1);
+  for (let i = 0; i < tw; i++) {
+    for (let j = 0; j < th; j++) {
+      if (lum[j * tw + i]! <= TEXT_LUMA) continue;
+      if (top[i]! < 0) top[i] = j;
+      bottom[i] = j;
+    }
+  }
+  const lit = [...top.keys()].filter((i) => top[i]! >= 0);
+  if (lit.length === 0) return;
+  const textTop = Math.min(...lit.map((i) => top[i]!));
+  const textBottom = Math.max(...lit.map((i) => bottom[i]!));
+  const middle = (textTop + textBottom) / 2;
+  const tall = lit.filter((i) => top[i]! < middle);
+  if (tall.length === 0) return;
+  const baseline = Math.max(...tall.map((i) => bottom[i]!));
+  for (const i of lit) if (top[i]! >= middle && bottom[i]! > baseline) for (let j = 0; j < th; j++) lum[j * tw + i] = 0;
 }
 
 /** Area-average a gray window of the label to GLYPH_W×GLYPH_H. */
@@ -189,25 +229,31 @@ export function readCount(frame: Rgba, x: number, y: number, scale: number): Cou
 }
 
 export function readDigits(frame: Rgba, box: Box, templates: DigitTemplates = digitTemplates, beyondLabel = false): CountReading {
-  const glyphs = extractGlyphs(frame, box, beyondLabel);
+  const { features: glyphs, height } = extractGlyphs(frame, box, beyondLabel);
   let text = '';
   let margin = 1;
   let score = 1;
   for (const g of glyphs) {
     const v = centreUnit(g);
-    let best = -1, bestD = -1, second = -1;
-    templates.vectors.forEach((t, d) => {
+    // Each digit scores as its best template; the runner-up is the best other digit.
+    const perDigit = new Array<number>(10).fill(-1);
+    templates.vectors.forEach((t, k) => {
       let dot = 0;
       for (let i = 0; i < v.length; i++) dot += v[i]! * t[i]!;
-      if (dot > best) {
+      const d = templates.digits[k]!;
+      if (dot > perDigit[d]!) perDigit[d] = dot;
+    });
+    let best = -1, bestD = -1, second = -1;
+    perDigit.forEach((sc, d) => {
+      if (sc > best) {
         second = best;
-        best = dot;
+        best = sc;
         bestD = d;
-      } else if (dot > second) second = dot;
+      } else if (sc > second) second = sc;
     });
     text += bestD;
     margin = Math.min(margin, best - second);
     score = Math.min(score, best);
   }
-  return { count: text ? Number(text) : null, margin: glyphs.length ? margin : 0, score: glyphs.length ? score : 0, glyphs };
+  return { count: text ? Number(text) : null, margin: glyphs.length ? margin : 0, score: glyphs.length ? score : 0, glyphs, height };
 }

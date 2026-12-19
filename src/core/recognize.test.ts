@@ -11,7 +11,7 @@ beforeAll(() => {
   templates = loadTemplates();
 });
 
-describe('recognizeArmy on real 4K screenshots', () => {
+describe('recognizeArmy on real screenshots', () => {
   it.each(FIXTURES)('army-%i matches its truth file exactly', (n) => {
     const rec = recognizeArmy(screenshot(n), templates);
     expect(rec.panel).not.toBeNull();
