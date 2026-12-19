@@ -1,0 +1,37 @@
+{
+ "army": [
+  {
+   "troopId": "azak_mauler",
+   "count": 563
+  },
+  {
+   "troopId": "elephant_tortoise",
+   "count": 100
+  },
+  {
+   "troopId": "azak_mauler",
+   "count": 551
+  },
+  {
+   "troopId": "tasalio_trawler",
+   "count": 497
+  },
+  {
+   "troopId": "azak_mauler",
+   "count": 251
+  },
+  {
+   "troopId": "elephant_tortoise",
+   "count": 106
+  },
+  {
+   "troopId": "azak_mauler",
+   "count": 543
+  },
+  {
+   "troopId": "azak_throatcutter",
+   "count": 1619
+  }
+ ],
+ "unsure": []
+}

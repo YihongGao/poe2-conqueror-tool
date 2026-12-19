@@ -1,0 +1,37 @@
+{
+ "army": [
+  {
+   "troopId": "ezomyte_sharpshooter",
+   "count": 792
+  },
+  {
+   "troopId": "ezomyte_sharpshooter",
+   "count": 513
+  },
+  {
+   "troopId": "lost_men_zealot",
+   "count": 401
+  },
+  {
+   "troopId": "hedge_knight",
+   "count": 524
+  },
+  {
+   "troopId": "hedge_knight",
+   "count": 283
+  },
+  {
+   "troopId": "ezomyte_soldier",
+   "count": 664
+  },
+  {
+   "troopId": "hedge_knight",
+   "count": 528
+  },
+  {
+   "troopId": "ezomyte_longbowman",
+   "count": 288
+  }
+ ],
+ "unsure": []
+}

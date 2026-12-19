@@ -1,0 +1,37 @@
+{
+ "army": [
+  {
+   "troopId": "chained_chimera",
+   "count": 185
+  },
+  {
+   "troopId": "hedge_knight",
+   "count": 485
+  },
+  {
+   "troopId": "ezomyte_sharpshooter",
+   "count": 1517
+  },
+  {
+   "troopId": "ezomyte_soldier",
+   "count": 765
+  },
+  {
+   "troopId": "iron_thaumaturgist",
+   "count": 519
+  },
+  {
+   "troopId": "iron_thaumaturgist",
+   "count": 753
+  },
+  {
+   "troopId": "ezomyte_soldier",
+   "count": 753
+  },
+  {
+   "troopId": "ezomyte_cleaver",
+   "count": 662
+  }
+ ],
+ "unsure": []
+}

@@ -1,0 +1,37 @@
+{
+ "army": [
+  {
+   "troopId": "jade_spearwoman",
+   "count": 197
+  },
+  {
+   "troopId": "jade_spearwoman",
+   "count": 247
+  },
+  {
+   "troopId": "jade_spearwoman",
+   "count": 290
+  },
+  {
+   "troopId": "jade_spearwoman",
+   "count": 253
+  },
+  {
+   "troopId": "jade_spearwoman",
+   "count": 219
+  },
+  {
+   "troopId": "lost_men_brute",
+   "count": 1025
+  },
+  {
+   "troopId": "karui_warrior",
+   "count": 986
+  },
+  {
+   "troopId": "ancestral_hornbearer",
+   "count": 826
+  }
+ ],
+ "unsure": []
+}

@@ -1,0 +1,37 @@
+{
+ "army": [
+  {
+   "troopId": "faridun_javelineer",
+   "count": 658
+  },
+  {
+   "troopId": "spined_necromancer",
+   "count": 444
+  },
+  {
+   "troopId": "spined_necromancer",
+   "count": 557
+  },
+  {
+   "troopId": "gargoyle_demon",
+   "count": 437
+  },
+  {
+   "troopId": "gargoyle_demon",
+   "count": 433
+  },
+  {
+   "troopId": "gargoyle_demon",
+   "count": 380
+  },
+  {
+   "troopId": "skulking_ghoul",
+   "count": 2538
+  },
+  {
+   "troopId": "skulking_ghoul",
+   "count": 2111
+  }
+ ],
+ "unsure": []
+}

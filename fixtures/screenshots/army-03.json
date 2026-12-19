@@ -1,0 +1,37 @@
+{
+ "army": [
+  {
+   "troopId": "cultist_archer",
+   "count": 365
+  },
+  {
+   "troopId": "ezomyte_sharpshooter",
+   "count": 581
+  },
+  {
+   "troopId": "ezomyte_cleaver",
+   "count": 487
+  },
+  {
+   "troopId": "cultist_witch",
+   "count": 698
+  },
+  {
+   "troopId": "ezomyte_cleaver",
+   "count": 354
+  },
+  {
+   "troopId": "faridun_butcher",
+   "count": 304
+  },
+  {
+   "troopId": "ezomyte_soldier",
+   "count": 789
+  },
+  {
+   "troopId": "ezomyte_cleaver",
+   "count": 454
+  }
+ ],
+ "unsure": []
+}

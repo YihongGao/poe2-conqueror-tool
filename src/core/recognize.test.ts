@@ -1,0 +1,74 @@
+import fs from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadTemplates, screenshot } from '../../tools/fixtureIo';
+import { buildTemplates, recognizeArmy, type PortraitTemplates } from './recognize';
+import type { EnemyArmy } from './types';
+
+const FIXTURES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const truth = (n: number) => JSON.parse(fs.readFileSync(`fixtures/screenshots/army-${String(n).padStart(2, '0')}.json`, 'utf8')) as { army: EnemyArmy };
+
+let templates: PortraitTemplates;
+beforeAll(() => {
+  templates = loadTemplates();
+});
+
+describe('recognizeArmy on real 4K screenshots', () => {
+  it.each(FIXTURES)('army-%i matches its truth file exactly', (n) => {
+    const rec = recognizeArmy(screenshot(n), templates);
+    expect(rec.panel).not.toBeNull();
+    expect(rec.army).toEqual(truth(n).army);
+    for (const s of rec.slots) expect(s!.confidence).toBeGreaterThan(0.9);
+  });
+
+  it('separates right portraits from wrong ones by a wide margin', () => {
+    for (const n of FIXTURES) {
+      for (const s of recognizeArmy(screenshot(n), templates).slots) {
+        expect(s!.score).toBeGreaterThan(0.75);
+        expect(s!.score - s!.runnerUp!.score).toBeGreaterThan(0.2);
+      }
+    }
+  });
+
+  it('returns no panel when the popup is not on screen', () => {
+    const frame = screenshot(1);
+    const rec = recognizeArmy(frame, templates);
+    const p = rec.panel!;
+    const painted = { ...frame, data: new Uint8Array(frame.data) };
+    for (let y = p.y - 20; y < p.y + p.height + 20; y++) {
+      for (let x = p.x - 20; x < p.x + p.width + 20; x++) {
+        const i = (y * frame.width + x) * 4;
+        painted.data.set([30, 40, 30, 255], i);
+      }
+    }
+    const none = recognizeArmy(painted, templates);
+    expect(none.panel).toBeNull();
+    expect(none.army).toEqual(Array(8).fill(null));
+  });
+
+  it('returns a frame of another screen (no popup) as panel null', () => {
+    const frame = screenshot(1);
+    // The right half of the frame is the inventory panel: red items there must not read as a grid.
+    const right = { width: 1000, height: frame.height, data: new Uint8Array(1000 * frame.height * 4) };
+    for (let y = 0; y < frame.height; y++) right.data.set(frame.data.subarray((y * frame.width + 2840) * 4, (y * frame.width + 3840) * 4), y * 1000 * 4);
+    expect(recognizeArmy(right, templates).panel).toBeNull();
+  });
+
+  it('reads a framed cell with no troop and no count as an empty slot', () => {
+    const frame = screenshot(1);
+    const p = recognizeArmy(frame, templates).panel!;
+    const blank = { ...frame, data: new Uint8Array(frame.data) };
+    // Slot 3 (top row, last column): fill the inside of its frame, keep the red border.
+    for (let y = p.y + 4; y < p.y + 126; y++) {
+      for (let x = p.x + 3 * 162 + 4; x < p.x + 3 * 162 + 146; x++) blank.data.set([20, 22, 28, 255], (y * frame.width + x) * 4);
+    }
+    const rec = recognizeArmy(blank, templates);
+    expect(rec.army[3]).toBeNull();
+    expect(rec.army.filter(Boolean)).toHaveLength(7);
+    expect(rec.army[0]).toEqual(truth(1).army[0]);
+  });
+
+  it('builds one template per troop', () => {
+    expect(templates.troopIds).toHaveLength(77);
+    expect(buildTemplates([]).troopIds).toEqual([]);
+  });
+});
