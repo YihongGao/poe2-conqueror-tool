@@ -1,0 +1,52 @@
+{
+  "army": [
+    { "troopId": "bloodbound_archer", "count": 2 },
+    { "troopId": "bloodbound_priest", "count": 1 },
+    { "troopId": "winged_horror", "count": 3 },
+    null,
+    { "troopId": "blood_horde", "count": 3 },
+    { "troopId": "sanguar_chimera", "count": 1 },
+    { "troopId": "blood_army", "count": 2 },
+    { "troopId": "bloodbound_soldier", "count": 2 }
+  ],
+  "confidence": [0.96, 0.91, 0.42, null, 0.98, 0.95, 0.93, 0.97],
+  "panel": { "x": 700, "y": 250, "width": 900, "height": 520 },
+  "options": { "myFaction": "all", "excludeNeutral": false },
+  "timings": { "captureMs": 310, "recognizeMs": 420, "planMs": 12, "totalMs": 742 },
+  "plan": {
+    "totalPower": 187,
+    "activeCount": 7,
+    "breakdown": [
+      { "tag": "undead", "pct": 100 },
+      { "tag": "melee", "pct": 64 },
+      { "tag": "ranged", "pct": 36 }
+    ],
+    "front": [
+      { "troopId": "royal_knight", "tagKey": "undead" },
+      { "troopId": "hedge_knight", "tagKey": "undead" },
+      { "troopId": "ezomyte_champion", "tagKey": "dmg_phys" },
+      { "troopId": "adventurer", "tagKey": "dmg_phys" }
+    ],
+    "back": [
+      { "troopId": "iron_pyromancer", "tagKey": "dmg_fire" },
+      { "troopId": "iron_thaumaturgist", "tagKey": "dmg_lightning" },
+      { "troopId": "ezomyte_sharpshooter", "tagKey": "dmg_phys" },
+      null
+    ],
+    "recommended": [
+      { "troopId": "royal_knight", "score": 9.4, "reasons": [{ "key": "undead", "weight": 1 }, { "key": "dmg_phys", "weight": 0.4 }], "warnings": [] },
+      { "troopId": "hedge_knight", "score": 8.1, "reasons": [{ "key": "undead", "weight": 1 }], "warnings": [] },
+      { "troopId": "iron_pyromancer", "score": 7.2, "reasons": [{ "key": "dmg_fire", "weight": 0.8 }], "warnings": [] },
+      { "troopId": "iron_thaumaturgist", "score": 6.0, "reasons": [{ "key": "dmg_lightning", "weight": 0.7 }], "warnings": [] }
+    ],
+    "supports": [
+      { "troopId": "seraph_of_blind_devotion", "score": 5.2, "reasons": [{ "key": "front_invigorate", "weight": 0.6 }], "warnings": [] },
+      { "troopId": "ezomyte_champion", "score": 4.4, "reasons": [{ "key": "adj_endurance", "weight": 0.5 }], "warnings": [] }
+    ],
+    "avoid": [
+      { "troopId": "azak_shaman", "score": -4, "reasons": [], "warnings": [{ "key": "dmg_unholy", "weight": 0.9 }] },
+      { "troopId": "skeleton_spriggan", "score": -5, "reasons": [], "warnings": [{ "key": "immune_unholy", "weight": 0.7 }] },
+      { "troopId": "cultist_archer", "score": -6, "reasons": [], "warnings": [{ "key": "anti_ranged", "weight": 0.8 }] }
+    ]
+  }
+}
