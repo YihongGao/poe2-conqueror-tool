@@ -78,7 +78,7 @@ function enemyBoard(c: ViewCtx): HTMLElement {
         { class: `card enemy${slot ? '' : ' blank'}${unsure ? ' unsure' : ''}`, title: unsure ? t(c.lang, 'slot.unsure') : t(c.lang, 'slot.edit'), onclick: () => c.onEditSlot(i) },
         portrait(tr),
         h('div', { class: 'name' }, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
-        slot && h('span', { class: 'count' }, `×${slot.count}`),
+        slot && countBadge(slot.count),
         unsure && h('span', { class: 'warn-badge' }, '?'),
       );
       row.append(card);
@@ -142,8 +142,11 @@ function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
   return board;
 }
 
+/** A troop count on a portrait, the same on our slots, the enemy's and the roster: ×1,234. */
+const countBadge = (n: number): HTMLElement => h('span', { class: 'count' }, `×${n.toLocaleString('en-US')}`);
+
 function ownedBadge(lang: Lang, n: number): HTMLElement {
-  return n > 0 ? h('span', { class: 'owned' }, t(lang, 'card.owned', { n: n.toLocaleString('en-US') })) : h('span', { class: 'owned none' }, t(lang, 'card.notOwned'));
+  return n > 0 ? countBadge(n) : h('span', { class: 'count none' }, t(lang, 'card.notOwned'));
 }
 
 /** The troops read from the army roster screen; those below `minOwned` are dimmed, as the plan leaves them out. */
@@ -183,7 +186,7 @@ export function renderRoster(lang: Lang, troops: Map<string, Troop>, roster: Sav
         { class: `card mine${few ? ' few' : ''}` },
         portrait(tr),
         h('div', { class: 'name' }, tr ? tr.name[lang] : x.troopId),
-        h('span', { class: 'count' }, `×${x.count.toLocaleString('en-US')}`),
+        countBadge(x.count),
         few && h('span', { class: 'chip' }, t(lang, 'roster.belowMin', { n: min })),
       ),
     );

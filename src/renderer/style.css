@@ -131,13 +131,9 @@ header .hint { flex: 1; text-align: right; font-size: 0.78rem; color: var(--text
 .update-bar span { flex: 1; }
 .opt-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; background: var(--sunken); border-bottom: 1px solid var(--line); }
 .opt-label { font-size: 0.8rem; color: var(--text-muted); margin-right: 2px; }
-.opt-chip { padding: 3px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--button); font-size: 0.85rem; }
-.opt-chip:hover { background: var(--button-hover); }
-.opt-chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .opt-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line-strong); }
 
-.owned { position: absolute; top: 2px; right: 3px; padding: 0 5px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); background: rgba(0, 0, 0, 0.55); border-radius: 8px; }
-.owned.none { color: #fff; background: var(--danger); }
+.count.none { color: #fff; background: var(--danger); }
 .roster-summary { font-size: 1.05rem; font-weight: 600; color: var(--accent-strong); }
 .opt-num { width: 72px; margin: 0 4px; padding: 2px 6px; font: inherit; font-size: 0.85rem; text-align: right; color: var(--text); background: #262628; border: 1px solid var(--line-strong); border-radius: 4px; }
 .power { margin-left: 10px; font-size: 0.8rem; font-weight: 600; color: var(--good, #7fbf6a); }

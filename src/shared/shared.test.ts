@@ -17,7 +17,7 @@ describe('settings', () => {
   });
   it('keeps valid fields and fixes only the bad ones', () => {
     const s = parseSettings({ hotkey: 'Alt+F5', toggleHotkey: 'F9', useRoster: false, splitStacks: 'no', language: 'cn', panelPos: { x: 10 }, detailsOpen: true });
-    expect(s).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Alt+F5', toggleHotkey: 'F9', useRoster: false, detailsOpen: true });
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Alt+F5', toggleHotkey: 'F9', detailsOpen: true });
   });
   it('keeps a dragged panel position', () => {
     expect(parseSettings({ panelPos: { x: 120, y: 40 } }).panelPos).toEqual({ x: 120, y: 40 });
@@ -117,11 +117,9 @@ describe('pipeline', () => {
     expect(ev.kind === 'result' && ev.result.panel).toEqual({ x: 20, y: 40, width: 60, height: 80 });
     expect(ev.kind === 'result' && ev.result.confidence).toEqual([0.9, null]);
   });
-  it('plans with the roster only while the setting is on', () => {
+  it('plans with the roster', () => {
     analyze(frame, 5, screen, [], DEFAULT_SETTINGS, roster, deps(true));
     expect(planned!.owned).toEqual({ jade_warrior: 19 });
-    analyze(frame, 5, screen, [], { ...DEFAULT_SETTINGS, useRoster: false }, roster, deps(true));
-    expect(planned!.owned).toBeNull();
     const ev = analyze(frame, 5, screen, [], { ...DEFAULT_SETTINGS, splitStacks: false }, null, deps(true));
     expect(ev.kind === 'result' && ev.result.options).toMatchObject({ owned: null, splitStacks: false });
   });
@@ -201,9 +199,6 @@ describe('minimum owned count', () => {
   });
   it('keeps every owned troop at the default', () => {
     expect(Object.keys(planOptions(DEFAULT_SETTINGS, roster).owned!)).toHaveLength(3);
-  });
-  it('has no effect with the roster off', () => {
-    expect(planOptions({ ...DEFAULT_SETTINGS, useRoster: false, minOwned: 100 }, roster).owned).toBeNull();
   });
   it('reads only a whole number in range from disk', () => {
     expect(parseSettings({ minOwned: 100 }).minOwned).toBe(100);

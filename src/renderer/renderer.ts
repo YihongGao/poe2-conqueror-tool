@@ -149,20 +149,12 @@ function frame(...children: (Node | null)[]): HTMLElement {
   return panel;
 }
 
-/** The roster filter right in the result panel: a forgotten setting is one click away. Without a roster there is nothing to set. */
+/** The roster filter right in the result panel, so a forgotten setting is one change away. Without a roster there is nothing to filter. */
 function optionBar(): HTMLElement | null {
-  if (!roster) return null;
-  const chip = (label: string, on: boolean, patch: Partial<Settings>) =>
-    h('button', { class: `opt-chip${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => void applySettings(patch) }, `${on ? '✓ ' : ''}${label}`);
-  return h(
-    'div',
-    { class: 'opt-bar' },
-    chip(t(lang, 'option.useRoster'), settings.useRoster, { useRoster: !settings.useRoster }),
-    settings.useRoster && minOwnedField(),
-  );
+  return roster && h('div', { class: 'opt-bar' }, minOwnedField());
 }
 
-/** 至少 N 隻 beside the roster chip: a troop the player has fewer of is left out of the plan. */
+/** 只用數量至少 N 隻的兵種: a troop the player has fewer of is left out of the plan. */
 function minOwnedField(): HTMLElement {
   const input = h('input', { class: 'opt-num', type: 'number', min: '1', max: String(MAX_MIN_OWNED), step: '1', value: String(settings.minOwned), title: t(lang, 'settings.minOwnedHint') });
   input.addEventListener('change', () => {
@@ -238,8 +230,8 @@ const makeBody = (): HTMLElement =>
     },
   });
 
-/** 只用我有的兵種 is on and nothing is remembered: plans wait for a roster rather than draw from every troop. */
-const needRoster = (): boolean => settings.useRoster && !roster;
+/** Plans use only the roster, so with nothing remembered they wait for one. */
+const needRoster = (): boolean => !roster;
 
 function goRoster(): void {
   sheet = 'roster';

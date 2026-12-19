@@ -40,8 +40,6 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
   const hotkey = keyField('hotkey', false);
   const toggleHotkey = keyField('toggleHotkey', true);
 
-  const useRoster = h('input', { type: 'checkbox', checked: draft.useRoster });
-  useRoster.addEventListener('change', () => (draft.useRoster = useRoster.checked));
 
   const minOwned = h('input', { class: 'select num', type: 'number', min: '1', max: String(MAX_MIN_OWNED), step: '1', value: String(draft.minOwned) });
   minOwned.addEventListener('change', () => {
@@ -65,7 +63,6 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
     h('label', { class: 'field' }, t(lang, 'settings.hotkey'), hotkey),
     h('label', { class: 'field' }, t(lang, 'settings.toggleHotkey'), toggleHotkey),
     h('div', { class: 'muted small' }, t(lang, 'settings.hotkeyHint')),
-    h('label', { class: 'field check' }, useRoster, t(lang, 'option.useRoster')),
     h('label', { class: 'field' }, t(lang, 'settings.minOwned'), minOwned),
     h('div', { class: 'muted small' }, t(lang, 'settings.minOwnedHint')),
     h('label', { class: 'field check' }, split, t(lang, 'settings.splitStacks')),

@@ -11,8 +11,6 @@ export interface Settings {
   hotkey: string;
   /** Shows or hides the panel as it was left, without reading the screen. */
   toggleHotkey: string;
-  /** Plan with only the troops of the last roster read (when there is one). */
-  useRoster: boolean;
   /** With the roster on, a troop the player has fewer of than this is left out of the plan. */
   minOwned: number;
   /** One troop may fill several formation slots, as the game allows by splitting a stack. */
@@ -29,7 +27,6 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   hotkey: 'Control+Shift+Q',
   toggleHotkey: 'F2',
-  useRoster: true,
   minOwned: 1,
   splitStacks: true,
   language: 'tw',
@@ -74,7 +71,6 @@ export function parseSettings(raw: unknown): Settings {
     hotkey,
     // Two actions on one key would fight; a clash falls back to the default (or to none when that clashes too).
     toggleHotkey: toggle === hotkey ? '' : toggle,
-    useRoster: typeof o.useRoster === 'boolean' ? o.useRoster : d.useRoster,
     minOwned: Number.isInteger(o.minOwned) && (o.minOwned as number) >= 1 && (o.minOwned as number) <= MAX_MIN_OWNED ? (o.minOwned as number) : d.minOwned,
     splitStacks: typeof o.splitStacks === 'boolean' ? o.splitStacks : d.splitStacks,
     language: lang,
