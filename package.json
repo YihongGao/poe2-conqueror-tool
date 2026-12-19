@@ -69,7 +69,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "TODO-github-owner",
+        "owner": "YihongGao",
         "repo": "poe2-conqueror-tool"
       }
     ]
