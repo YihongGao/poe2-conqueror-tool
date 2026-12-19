@@ -1,4 +1,4 @@
-import { updateLine } from './update';
+import { updateLine, updatePrompt } from './update';
 import { describe, expect, it } from 'vitest';
 import { BUFFS, TAGS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
 import { parseRoster, planOptions, type SavedRoster } from './roster';
@@ -21,6 +21,8 @@ describe('settings', () => {
   });
   it('keeps a dragged panel position', () => {
     expect(parseSettings({ panelPos: { x: 120, y: 40 } }).panelPos).toEqual({ x: 120, y: 40 });
+    expect(parseSettings({ settingsPos: { x: 300, y: 90 } }).settingsPos).toEqual({ x: 300, y: 90 });
+    expect(parseSettings({ settingsPos: { x: 'a', y: 90 } }).settingsPos).toBeNull();
   });
   it('never puts both actions on one key', () => {
     expect(parseSettings({ hotkey: 'Control+Shift+Q', toggleHotkey: 'Control+Shift+Q' }).toggleHotkey).toBe('F2');
@@ -143,6 +145,22 @@ describe('saved roster', () => {
   });
   it('gives older settings files the new defaults', () => {
     expect(parseSettings({ hotkey: 'Control+Shift+Q', myFaction: 'karui', excludeNeutral: true, language: 'tw' })).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Control+Shift+Q' });
+  });
+});
+
+describe('update prompt', () => {
+  it('asks to restart into a downloaded version, or to download one for the portable build', () => {
+    expect(updatePrompt({ state: 'ready', version: '0.2.0' }, null)).toEqual({ key: 'prompt.ready', version: '0.2.0', action: 'restart' });
+    expect(updatePrompt({ state: 'available', version: '0.2.0' }, null)).toEqual({ key: 'prompt.available', version: '0.2.0', action: 'download' });
+  });
+
+  it('stays quiet for a version put off, but not for a newer one', () => {
+    expect(updatePrompt({ state: 'ready', version: '0.2.0' }, '0.2.0')).toBeNull();
+    expect(updatePrompt({ state: 'ready', version: '0.2.1' }, '0.2.0')).not.toBeNull();
+  });
+
+  it('stays quiet while nothing is waiting', () => {
+    for (const s of [{ state: 'idle' }, { state: 'checking' }, { state: 'latest' }, { state: 'downloading', version: '0.2.0' }, { state: 'error' }] as const) expect(updatePrompt(s, null)).toBeNull();
   });
 });
 

@@ -8,6 +8,7 @@ import { t, type StringKey } from '../shared/strings';
 import { h } from './dom';
 import { clampCount, renderPicker } from './picker';
 import { renderAbout, renderSettings } from './settingsView';
+import { updatePrompt } from '../shared/update';
 import { renderBody, renderRoster } from './view';
 import { ownedMap, planOptions, type SavedRoster } from '../shared/roster';
 
@@ -39,6 +40,8 @@ let battle: { minPower: number | null; siege: boolean } = { minPower: null, sieg
 let appInfo: AppInfo | null = null;
 /** Redraws the open settings panel's update line; null when the panel is closed. */
 let showUpdate: ((s: UpdateStatus) => void) | null = null;
+/** The version whose update bar the player put off with 稍後; it comes back after a restart or for a newer version. */
+let putOff: string | null = null;
 
 type Sheet = 'plan' | 'roster';
 /** The tab on show; the toggle key brings back the one the player left. */
@@ -52,8 +55,10 @@ function rememberUi(patch: Partial<Settings>): void {
   void api.saveSettings(settings).then((res) => (settings = res.settings));
 }
 
-/** Drag the panel by its header; double-click puts it back beside the enemy popup. */
-function draggable(panel: HTMLElement, handle: HTMLElement): void {
+type PosKey = 'panelPos' | 'settingsPos';
+
+/** Drag a panel by its header and remember where under `key`; double-click forgets it, and `reset` puts the panel back. */
+function draggable(panel: HTMLElement, handle: HTMLElement, key: PosKey, reset: () => void): void {
   handle.addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('button') || e.button !== 0) return;
     e.preventDefault();
@@ -71,7 +76,7 @@ function draggable(panel: HTMLElement, handle: HTMLElement): void {
       dragging = false;
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      rememberUi({ panelPos: { x: panel.offsetLeft, y: panel.offsetTop } });
+      rememberUi({ [key]: { x: panel.offsetLeft, y: panel.offsetTop } });
       const r = panel.getBoundingClientRect();
       if (u.clientX < r.left || u.clientX > r.right || u.clientY < r.top || u.clientY > r.bottom) api.setInteractive(false);
     };
@@ -80,8 +85,8 @@ function draggable(panel: HTMLElement, handle: HTMLElement): void {
   });
   handle.addEventListener('dblclick', (e) => {
     if ((e.target as HTMLElement).closest('button')) return;
-    rememberUi({ panelPos: null });
-    place(panel);
+    rememberUi({ [key]: null });
+    reset();
   });
 }
 
@@ -110,13 +115,26 @@ function sheetTabs(): HTMLElement {
   return h('nav', { class: 'tabs' }, tab('plan', 'sheet.plan'), tab('roster', 'sheet.roster'));
 }
 
+/** Says at the top of the panel that a newer version is waiting, with the one click that takes it. */
+function updateBar(): HTMLElement | null {
+  const p = appInfo && updatePrompt(appInfo.update, putOff);
+  if (!p) return null;
+  return h(
+    'div',
+    { class: 'update-bar' },
+    h('span', {}, t(lang, p.key, { version: p.version })),
+    h('button', { class: 'btn primary', onclick: () => api.applyUpdate() }, t(lang, p.action === 'restart' ? 'update.restart' : 'update.download')),
+    h('button', { class: 'btn', onclick: () => ((putOff = p.version), render()) }, t(lang, 'prompt.later')),
+  );
+}
+
 function frame(...children: (Node | null)[]): HTMLElement {
   const settingsBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.settings'), onclick: () => showSettings(null) }, '⚙');
   const closeBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.close'), onclick: () => api.hide() }, '×');
   const hint = timingText || t(lang, 'header.hint', { toggle: settings.toggleHotkey || 'Esc' });
   const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), h('span', { class: 'hint' }, hint), settingsBtn, closeBtn);
-  const panel = interactive(h('main', { class: 'panel' }, header, ...children));
-  draggable(panel, header);
+  const panel = interactive(h('main', { class: 'panel' }, header, updateBar(), ...children));
+  draggable(panel, header, 'panelPos', () => place(panel));
   return panel;
 }
 
@@ -273,13 +291,15 @@ function showSettings(error: string | null): void {
     h(
       'main',
       { class: 'panel settings-panel' },
+      h('header', { title: t(lang, 'header.dragSettings') }, h('span', { class: 'title' }, t(lang, 'settings.title'))),
       renderSettings({
         settings,
         error,
         about: about?.el ?? null,
         onCancel: () => api.hide(),
         onSave: async (next) => {
-          const res = await api.saveSettings(next);
+          // Where the panels sit is the renderer's, not the form's: a drag since the form opened must not be undone.
+          const res = await api.saveSettings({ ...next, panelPos: settings.panelPos, settingsPos: settings.settingsPos, detailsOpen: settings.detailsOpen });
           settings = res.settings;
           lang = settings.language;
           if (!res.ok) return showSettings(res.error ? t(lang, res.error) : null);
@@ -291,8 +311,15 @@ function showSettings(error: string | null): void {
   );
   root.replaceChildren(panel);
   showUpdate = about?.set ?? null;
-  panel.style.left = `${Math.max(8, (screen.width - panel.offsetWidth) / 2)}px`;
-  panel.style.top = `${Math.max(8, screen.height * 0.2)}px`;
+  const placeSettings = (): void => {
+    const size = { width: panel.offsetWidth, height: panel.offsetHeight };
+    const centre = { x: Math.max(8, (screen.width - size.width) / 2), y: Math.max(8, screen.height * 0.2) };
+    const pos = clampPanel(settings.settingsPos ?? centre, size, screen);
+    panel.style.left = `${pos.x}px`;
+    panel.style.top = `${pos.y}px`;
+  };
+  draggable(panel, panel.querySelector('header')!, 'settingsPos', placeSettings);
+  placeSettings();
 }
 
 api.onUpdate((s) => {

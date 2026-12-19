@@ -121,6 +121,8 @@ header .hint { flex: 1; text-align: right; font-size: 0.78rem; color: var(--text
 .btn:disabled { opacity: 0.45; cursor: default; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
 
+.update-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--accent-bg); border-bottom: 1px solid var(--accent); color: var(--accent-strong); font-weight: 600; }
+.update-bar span { flex: 1; }
 .opt-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; background: var(--sunken); border-bottom: 1px solid var(--line); }
 .opt-label { font-size: 0.8rem; color: var(--text-muted); margin-right: 2px; }
 .opt-chip { padding: 3px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--button); font-size: 0.85rem; }

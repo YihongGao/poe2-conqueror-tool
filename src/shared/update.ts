@@ -32,6 +32,21 @@ export function updateLine(s: UpdateStatus): UpdateLine {
   }
 }
 
+/** The bar at the top of the panel once a newer version is waiting, until the player puts it off for that version. */
+export interface UpdatePrompt {
+  key: StringKey;
+  version: string;
+  action: 'restart' | 'download';
+}
+
+export function updatePrompt(s: UpdateStatus, putOff: string | null): UpdatePrompt | null {
+  if (s.state !== 'ready' && s.state !== 'available') return null;
+  if (s.version === putOff) return null;
+  return s.state === 'ready'
+    ? { key: 'prompt.ready', version: s.version, action: 'restart' }
+    : { key: 'prompt.available', version: s.version, action: 'download' };
+}
+
 export const EDITION_KEY: Record<Edition, StringKey> = {
   installed: 'edition.installed',
   portable: 'edition.portable',

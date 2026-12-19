@@ -20,6 +20,8 @@ export interface Settings {
   language: Lang;
   /** Where the player dragged the panel, in window DIP; null keeps it beside the enemy popup. */
   panelPos: Point | null;
+  /** Where the player dragged the settings panel; null centres it. */
+  settingsPos: Point | null;
   /** 推薦兵種, 輔助兵種, 避雷 and 敵方組成 are shown. */
   detailsOpen: boolean;
 }
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   splitStacks: true,
   language: 'tw',
   panelPos: null,
+  settingsPos: null,
   detailsOpen: false,
 };
 
@@ -63,7 +66,10 @@ export function parseSettings(raw: unknown): Settings {
   const lang = ENABLED_LANGS.includes(o.language as Lang) ? (o.language as Lang) : d.language;
   const hotkey = isValidHotkey(o.hotkey) ? o.hotkey : d.hotkey;
   const toggle = isValidHotkey(o.toggleHotkey) && o.toggleHotkey !== hotkey ? o.toggleHotkey : d.toggleHotkey;
-  const pos = o.panelPos as Partial<Point> | null | undefined;
+  const point = (v: unknown): Point | null => {
+    const p = v as Partial<Point> | null | undefined;
+    return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x!, y: p.y! } : null;
+  };
   return {
     hotkey,
     // Two actions on one key would fight; a clash falls back to the default (or to none when that clashes too).
@@ -72,7 +78,8 @@ export function parseSettings(raw: unknown): Settings {
     minOwned: Number.isInteger(o.minOwned) && (o.minOwned as number) >= 1 && (o.minOwned as number) <= MAX_MIN_OWNED ? (o.minOwned as number) : d.minOwned,
     splitStacks: typeof o.splitStacks === 'boolean' ? o.splitStacks : d.splitStacks,
     language: lang,
-    panelPos: pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x!, y: pos.y! } : null,
+    panelPos: point(o.panelPos),
+    settingsPos: point(o.settingsPos),
     detailsOpen: typeof o.detailsOpen === 'boolean' ? o.detailsOpen : d.detailsOpen,
   };
 }

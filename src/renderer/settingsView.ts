@@ -62,7 +62,6 @@ export function renderSettings(o: SettingsOpts): HTMLElement {
   return h(
     'div',
     { class: 'settings' },
-    h('div', { class: 'section-title gold' }, t(lang, 'settings.title')),
     h('label', { class: 'field' }, t(lang, 'settings.hotkey'), hotkey),
     h('label', { class: 'field' }, t(lang, 'settings.toggleHotkey'), toggleHotkey),
     h('div', { class: 'muted small' }, t(lang, 'settings.hotkeyHint')),

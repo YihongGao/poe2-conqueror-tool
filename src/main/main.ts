@@ -31,6 +31,8 @@ const DEV_FIXTURE = devArg('--plan-fixture');
 const DEV_CAPTURE = !app.isPackaged && process.argv.includes('--capture');
 /** Saves the captured frame as PNG, to check what the recognizer saw. */
 const DEV_SAVE_FRAME = devArg('--save-frame');
+/** Acts as if this version were downloaded and waiting, to see the update prompt in a dev run. */
+const DEV_UPDATE = devArg('--fake-update');
 
 let overlay: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -286,6 +288,11 @@ function onUpdateStatus(s: UpdateStatus): void {
   }
 }
 
+function fakeUpdater(version: string): Updater {
+  const s: UpdateStatus = { state: 'ready', version };
+  return { status: () => s, check: async () => s, apply: () => log('fake update apply', version) };
+}
+
 app.whenReady().then(() => {
   settingsFile = path.join(app.getPath('userData'), 'settings.json');
   settings = loadSettings(settingsFile);
@@ -293,7 +300,7 @@ app.whenReady().then(() => {
   roster = loadRoster(rosterFile, new Set(TROOPS.map((t) => t.id)));
   overlay = createOverlay();
   buildTemplatesFromDisk();
-  updater = createUpdater(onUpdateStatus, log);
+  updater = DEV_UPDATE ? fakeUpdater(DEV_UPDATE) : createUpdater(onUpdateStatus, log);
   buildTray();
 
   ipcMain.handle(CHANNEL.getSettings, () => settings);
