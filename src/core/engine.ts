@@ -174,6 +174,16 @@ function armyStats(active: Active[]): ArmyStats {
 /** Highest score first; equal scores keep table order (Array.sort is stable). */
 const byScoreDesc = (a: ScoredTroop, b: ScoredTroop) => b.score - a.score;
 
+/**
+ * Points for each of powerBonus's two terms. With TOKEN_SHARE, chosen over every fixture and option mix
+ * (.cache/probe/power-sweep.ts): the formation falls short of the enemy's 戰力 where the roster could match it in
+ * 6 of 192 cases (117 without), token stacks fill 0.78 slots of 8 (3.02 without, the rest have nothing better),
+ * and 2.48 slots of 8 keep a counter reason (2.89 without).
+ */
+const POWER_POINTS = 60;
+/** A slot share under enemy power / TOKEN_SHARE is a token stack: it fills a slot only when nothing else can. */
+const TOKEN_SHARE = 32;
+
 const BACK_BUFFS: Buff[] = ['front_invigorate', 'front_intangible', 'aligned_inspire', 'aligned_siphon'];
 const SUPPORT_BUFFS: Buff[] = ['front_invigorate', 'front_intangible', 'aligned_inspire'];
 
@@ -237,10 +247,27 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     return owned === null || used < (owned[t.id] ?? 0);
   };
   const take = (t: Troop): void => void slotsUsed.set(t.id, (slotsUsed.get(t.id) ?? 0) + 1);
+  // With a roster every unit goes in (all-in): a troop's stack is shared by the slots it fills. A candidate earns
+  // points for the power it adds to the formation and for the power its slot would hold, each in full from an eighth
+  // of the enemy's power up. A token stack then neither takes a slot from real numbers nor leaves us far weaker.
+  const enemyPower = active.reduce((sum, a) => sum + a.count * a.troop.power, 0);
+  const powerUnit = Math.max(1, enemyPower / 8);
+  const stackPower = (t: Troop): number => (owned?.[t.id] ?? 0) * t.power;
+  const powerBonus = (t: Troop): number => {
+    if (owned === null) return 0;
+    const used = slotsUsed.get(t.id) ?? 0;
+    const added = used > 0 ? 0 : Math.min(1, stackPower(t) / powerUnit);
+    const inSlot = Math.min(1, stackPower(t) / (used + 1) / powerUnit);
+    return POWER_POINTS * (added + inSlot);
+  };
   // A slot never offers a troop the player turned down for it.
-  const allowed = (row: FormationRow, col: number) => {
+  // The candidates for a slot: never a troop the player turned down for it, and no token stack (a slot share under
+  // a 32nd of the enemy's power) while a real one is left.
+  const candidates = (pool: Troop[], row: FormationRow, col: number): Troop[] => {
     const skipped = options.skip?.[slotKey(row, col)] ?? [];
-    return (t: Troop): boolean => free(t) && !skipped.includes(t.id);
+    const open = pool.filter((t) => free(t) && !skipped.includes(t.id));
+    const real = open.filter((t) => owned === null || stackPower(t) / ((slotsUsed.get(t.id) ?? 0) + 1) >= enemyPower / TOKEN_SHARE);
+    return real.length > 0 ? real : open;
   };
   const front: CounterPlan['front'] = [];
   const back: CounterPlan['back'] = [];
@@ -250,10 +277,10 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     const focus = eFront ?? eBack;
 
     const frontEvals = new Map<string, ScoredTroop>();
-    const bestF = pickBest(frontPool.filter(allowed('front', col)), (t) => {
+    const bestF = pickBest(candidates(frontPool, 'front', col), (t) => {
       const ev = evaluate(t, stats, focus);
       frontEvals.set(t.id, ev);
-      return ev.score - 14 * (usedFront.get(t.id) ?? 0);
+      return ev.score + powerBonus(t) - 14 * (usedFront.get(t.id) ?? 0);
     });
     if (bestF) {
       usedFront.set(bestF.id, (usedFront.get(bestF.id) ?? 0) + 1);
@@ -263,13 +290,13 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
 
     const wantSupport = col === 1 || col === 2;
     const backEvals = new Map<string, ScoredTroop>();
-    const bestB = pickBest(backPool.filter(allowed('back', col)), (t) => {
+    const bestB = pickBest(candidates(backPool, 'back', col), (t) => {
       const ev = evaluate(t, stats, eBack ?? focus);
       backEvals.set(t.id, ev);
       let bonus = 0;
       if (wantSupport && t.buffs.some((b) => SUPPORT_BUFFS.includes(b))) bonus += 38;
       if (t.buffs.includes('aligned_siphon') && (eFront || eBack)) bonus += 28;
-      return ev.score + bonus - 16 * (usedBack.get(t.id) ?? 0);
+      return ev.score + bonus + powerBonus(t) - 16 * (usedBack.get(t.id) ?? 0);
     });
     if (bestB) {
       usedBack.set(bestB.id, (usedBack.get(bestB.id) ?? 0) + 1);
@@ -284,5 +311,6 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     .filter((x) => x.pct > 0)
     .sort((a, b) => b.pct - a.pct);
 
-  return { totalPower: stats.totalPower, activeCount: stats.activeCount, breakdown, front, back, recommended, supports, avoid };
+  const myPower = owned === null ? null : [...slotsUsed.keys()].reduce((sum, id) => sum + stackPower(byId.get(id)!), 0);
+  return { totalPower: stats.totalPower, enemyPower, myPower, activeCount: stats.activeCount, breakdown, front, back, recommended, supports, avoid };
 }

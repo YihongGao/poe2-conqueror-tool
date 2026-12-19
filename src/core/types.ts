@@ -109,6 +109,10 @@ export interface FormationSlot {
 
 export interface CounterPlan {
   totalPower: number;
+  /** The enemy's 戰力 as the game shows it: count × troop power, summed. */
+  enemyPower: number;
+  /** Ours with every owned unit of each formation troop sent in; null without a roster. */
+  myPower: number | null;
   activeCount: number;
   /** Enemy composition by tag, percent of weighted power, largest first. */
   breakdown: { tag: Tag; pct: number }[];

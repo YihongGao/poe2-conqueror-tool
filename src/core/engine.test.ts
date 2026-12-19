@@ -147,6 +147,22 @@ describe('computeCounterPlan', () => {
     expect(plan.front.slice(1).map((slot) => slot?.troopId)).toEqual(['jade_warrior', 'jade_warrior', 'jade_warrior']);
   });
 
+  it('reports the enemy 戰力 as the game does, and ours with every owned unit of the formation sent in', () => {
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: roster })!;
+    const power = (id: string) => troops.find((t) => t.id === id)!.power;
+    expect(plan.enemyPower).toBe(300 * power('azak_shaman') + 200 * power('cultist_archer') + 500 * power('serpent_clan') + 400 * power('hedge_knight') + 100 * power('quadrilla'));
+    expect(plan.myPower).toBe([...new Set(slotIds(plan))].reduce((sum, id) => sum + roster[id]! * power(id), 0));
+    expect(computeCounterPlan(enemy, troops, all)!.myPower).toBeNull();
+  });
+
+  it('picks owned stacks big enough to match the enemy when the roster has them', () => {
+    // Every troop the roster fixture holds, but the strongest counter (a token stack) must not win the slot over real numbers.
+    const plan = computeCounterPlan(enemy, troops, { ...all, owned: roster })!;
+    expect(plan.myPower!).toBeGreaterThanOrEqual(plan.enemyPower);
+    const token = computeCounterPlan(enemy, troops, { ...all, owned: { ...roster, [plan.front[0]!.troopId]: 1 } })!;
+    expect(token.front[0]!.troopId).not.toBe(plan.front[0]!.troopId);
+  });
+
   it('is deterministic and does not depend on the options object being reused', () => {
     const enemy = army({ 4: ['serpent_clan', 7], 7: ['faridun_tormentor', 3] });
     expect(computeCounterPlan(enemy, troops, all)).toEqual(computeCounterPlan(enemy, troops, { ...all }));

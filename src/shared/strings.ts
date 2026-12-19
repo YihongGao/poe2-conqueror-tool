@@ -18,6 +18,8 @@ const tw = {
   'section.enemy': '敵方陣容',
   'section.enemyHint': '點格子可修正',
   'section.formation': '推薦陣型',
+  'power.mine': '戰力 {n}（全部投入）',
+  'power.enemy': '戰力 {n}',
   'section.recommended': '推薦兵種',
   'section.supports': '輔助兵種',
   'section.avoid': '避雷',

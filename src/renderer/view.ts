@@ -177,13 +177,18 @@ function breakdown(c: ViewCtx, plan: CounterPlan): HTMLElement {
 }
 
 /** The scrolling body of the result panel. */
+/** 戰力 beside a board's title; ours is red when it falls short of the enemy's. */
+function powerTag(lang: Lang, power: number, key: 'power.mine' | 'power.enemy', weaker = false): HTMLElement {
+  return h('span', { class: `power${weaker ? ' weaker' : ''}` }, t(lang, key, { n: Math.round(power).toLocaleString('en-US') }));
+}
+
 export function renderBody(c: ViewCtx): HTMLElement {
   const plan = c.plan;
   const boards = h(
     'div',
     { class: 'boards' },
-    h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation')), plan ? formationBoard(c, plan) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
-    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy'), h('span', { class: 'section-hint' }, t(c.lang, 'section.enemyHint'))), enemyBoard(c)),
+    h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation'), plan?.myPower != null && powerTag(c.lang, plan.myPower, 'power.mine', plan.myPower < plan.enemyPower)), plan ? formationBoard(c, plan) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
+    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy'), plan && powerTag(c.lang, plan.enemyPower, 'power.enemy'), h('span', { class: 'section-hint' }, t(c.lang, 'section.enemyHint'))), enemyBoard(c)),
   );
   const body = h('div', { class: 'body' }, boards);
   if (plan) {
