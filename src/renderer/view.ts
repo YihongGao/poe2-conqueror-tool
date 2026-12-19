@@ -1,0 +1,129 @@
+// Draws the result panel: enemy army, recommended formation, lists and the composition bar.
+import type { CounterPlan, EnemyArmy, FormationSlot, ScoredTroop, Tag, Troop } from '../core/types';
+import { keyText, t } from '../shared/strings';
+import type { Lang } from '../core/types';
+import { h, portraitUrl } from './dom';
+
+/** Below this match confidence a slot is flagged for the player to check. */
+export const LOW_CONFIDENCE = 0.6;
+const LIST_CAP = 6;
+
+const TAG_COLOR: Record<Tag, string> = {
+  human: '#c9a463',
+  undead: '#a06bd6',
+  beast: '#6fbf73',
+  gargantuan: '#e0584b',
+  lightweight: '#4fb8c9',
+  melee: '#8a93a6',
+  ranged: '#5d7fd1',
+};
+
+export interface ViewCtx {
+  lang: Lang;
+  troops: Map<string, Troop>;
+  army: EnemyArmy;
+  confidence: (number | null)[];
+  plan: CounterPlan | null;
+  onEditSlot: (index: number) => void;
+}
+
+function portrait(tr: Troop | undefined, cls = ''): HTMLElement {
+  return tr ? h('img', { class: `portrait ${cls}`, src: portraitUrl(tr.portrait), alt: '', draggable: false }) : h('div', { class: `portrait empty ${cls}` });
+}
+
+function enemyBoard(c: ViewCtx): HTMLElement {
+  const board = h('div', { class: 'board' });
+  for (const [label, base] of [[t(c.lang, 'row.back'), 0], [t(c.lang, 'row.front'), 4]] as const) {
+    board.append(h('div', { class: 'row-label' }, label));
+    const row = h('div', { class: 'row' });
+    for (let col = 0; col < 4; col++) {
+      const i = base + col;
+      const slot = c.army[i];
+      const tr = slot ? c.troops.get(slot.troopId) : undefined;
+      const conf = c.confidence[i];
+      const unsure = slot !== null && conf !== null && conf !== undefined && conf < LOW_CONFIDENCE;
+      const card = h(
+        'button',
+        { class: `card enemy${slot ? '' : ' blank'}${unsure ? ' unsure' : ''}`, title: unsure ? t(c.lang, 'slot.unsure') : t(c.lang, 'slot.edit'), onclick: () => c.onEditSlot(i) },
+        portrait(tr),
+        h('div', { class: 'name' }, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
+        slot && h('span', { class: 'count' }, `×${slot.count}`),
+        unsure && h('span', { class: 'warn-badge' }, '?'),
+      );
+      row.append(card);
+    }
+    board.append(row);
+  }
+  return board;
+}
+
+function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
+  const board = h('div', { class: 'board formation' });
+  const rows: [string, (FormationSlot | null)[]][] = [[t(c.lang, 'row.back'), plan.back], [t(c.lang, 'row.front'), plan.front]];
+  for (const [label, slots] of rows) {
+    board.append(h('div', { class: 'row-label' }, label));
+    const row = h('div', { class: 'row' });
+    for (let col = 0; col < 4; col++) {
+      const s = slots[col] ?? null;
+      const tr = s ? c.troops.get(s.troopId) : undefined;
+      row.append(
+        h(
+          'div',
+          { class: `card mine${s ? '' : ' blank'}` },
+          portrait(tr),
+          h('div', { class: 'name' }, tr ? tr.name[c.lang] : t(c.lang, 'slot.empty')),
+          s?.tagKey && h('span', { class: 'chip' }, keyText(c.lang, s.tagKey, false)),
+        ),
+      );
+    }
+    board.append(row);
+  }
+  return board;
+}
+
+function troopList(c: ViewCtx, title: string, items: ScoredTroop[], kind: 'good' | 'bad'): HTMLElement {
+  const box = h('div', { class: `list ${kind}` }, h('div', { class: 'section-title' }, title));
+  if (items.length === 0) box.append(h('div', { class: 'muted' }, t(c.lang, 'list.empty')));
+  for (const it of items.slice(0, LIST_CAP)) {
+    const tr = c.troops.get(it.troopId);
+    const notes = (kind === 'bad' ? it.warnings : it.reasons).slice().sort((a, b) => b.weight - a.weight).slice(0, 2);
+    box.append(
+      h(
+        'div',
+        { class: 'item' },
+        portrait(tr, 'small'),
+        h('div', { class: 'item-text' }, h('div', { class: 'item-name' }, tr ? tr.name[c.lang] : it.troopId), ...notes.map((n) => h('div', { class: 'reason' }, keyText(c.lang, n.key, true)))),
+      ),
+    );
+  }
+  return box;
+}
+
+function breakdown(c: ViewCtx, plan: CounterPlan): HTMLElement {
+  const bar = h('div', { class: 'bar' });
+  const legend = h('div', { class: 'legend' });
+  for (const b of plan.breakdown) {
+    bar.append(h('div', { class: 'seg', style: `width:${b.pct}%;background:${TAG_COLOR[b.tag]}`, title: `${t(c.lang, `tag.${b.tag}`)} ${Math.round(b.pct)}%` }));
+    legend.append(h('span', { class: 'legend-item' }, h('i', { style: `background:${TAG_COLOR[b.tag]}` }), `${t(c.lang, `tag.${b.tag}`)} ${Math.round(b.pct)}%`));
+  }
+  return h('div', { class: 'breakdown' }, h('div', { class: 'section-title' }, t(c.lang, 'section.breakdown')), bar, legend);
+}
+
+/** The scrolling body of the result panel. */
+export function renderBody(c: ViewCtx): HTMLElement {
+  const plan = c.plan;
+  const boards = h(
+    'div',
+    { class: 'boards' },
+    h('div', { class: 'board-wrap' }, h('div', { class: 'section-title' }, t(c.lang, 'section.enemy')), enemyBoard(c)),
+    h('div', { class: 'board-wrap rec' }, h('div', { class: 'section-title gold' }, t(c.lang, 'section.formation')), plan ? formationBoard(c, plan) : h('div', { class: 'muted pad' }, t(c.lang, 'plan.unavailable'))),
+  );
+  const body = h('div', { class: 'body' }, boards);
+  if (plan) {
+    body.append(
+      h('div', { class: 'lists' }, troopList(c, t(c.lang, 'section.recommended'), plan.recommended, 'good'), troopList(c, t(c.lang, 'section.supports'), plan.supports, 'good'), troopList(c, t(c.lang, 'section.avoid'), plan.avoid, 'bad')),
+      breakdown(c, plan),
+    );
+  }
+  return body;
+}

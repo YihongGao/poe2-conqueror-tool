@@ -22,13 +22,52 @@
     "@types/pngjs": "^6.0.5",
     "electron": "^45.4.1",
     "electron-builder": "^26.0.12",
+    "electron-updater": "^6.6.2",
     "esbuild": "^0.28.2",
     "pngjs": "^7.0.0",
     "sharp": "^0.34.3",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },
-  "dependencies": {
-    "electron-updater": "^6.6.2"
+  "author": "poe2-conqueror-tool",
+  "build": {
+    "appId": "com.poe2conquerortool.app",
+    "productName": "PoE2 征服者克制助手",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json",
+      "!dist/**/*.map"
+    ],
+    "icon": "build/icon.png",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PoE2 征服者克制助手",
+      "artifactName": "PoE2-Conqueror-Helper-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TODO-github-owner",
+        "repo": "poe2-conqueror-tool"
+      }
+    ]
   }
 }
