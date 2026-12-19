@@ -111,7 +111,12 @@ export interface FormationSlot {
   /** The key that best explains the pick: a reason key or a buff. */
   tagKey: string | null;
   /** The enemy troop this slot faces when it beats ours, and what it beats it with (chip keys); null when none does. */
-  threat: { troopId: string; keys: string[] } | null;
+  threat: {
+    troopId: string;
+    keys: string[];
+    /** Set when this troop beats that enemy too (a mutual counter): the two slots' 戰力; ours is null without a roster. */
+    mutual: { mine: number | null; theirs: number } | null;
+  } | null;
 }
 
 export interface CounterPlan {

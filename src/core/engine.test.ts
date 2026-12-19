@@ -204,6 +204,17 @@ describe('computeCounterPlan', () => {
     expect(alone.back[0]).toMatchObject({ troopId: 'gemling_sniper', threat: { troopId: 'ezomyte_sharpshooter', keys: ['vuln_fire'] } });
   });
 
+  it('takes a mutual counter only when our slot holds more 戰力 than the enemy it faces', () => {
+    // 鐵之大奇術師 and 艾茲麥神射手 both shoot fire and both are weak to it; 巫者族裔 is neither.
+    const fireWeak = new Set(['iron_thaumaturgist', 'ezomyte_sharpshooter']);
+    const elemental = troops.map((t) => (fireWeak.has(t.id) ? { ...t, traits: [...t.traits, 'vuln_fire' as const] } : t));
+    const archers = army({ 0: ['ezomyte_sharpshooter', 2000] }); // 8,000 戰力
+    const plan = (iron: number) =>
+      computeCounterPlan(archers, elemental, { ...all, owned: { iron_thaumaturgist: iron, shaman_kin: 60 }, splitStacks: false })!.back[0]!;
+    expect(plan(100)).toMatchObject({ troopId: 'shaman_kin', threat: null }); // 800 against 8,000: avoided
+    expect(plan(2000)).toMatchObject({ troopId: 'iron_thaumaturgist', threat: { troopId: 'ezomyte_sharpshooter', mutual: { mine: 16000, theirs: 8000 } } });
+  });
+
   it('is deterministic and does not depend on the options object being reused', () => {
     const enemy = army({ 4: ['serpent_clan', 7], 7: ['faridun_tormentor', 3] });
     expect(computeCounterPlan(enemy, troops, all)).toEqual(computeCounterPlan(enemy, troops, { ...all }));

@@ -243,10 +243,11 @@ function weakKeys(t: Troop, foe: Troop): string[] {
   return ours.filter((k) => theirs.includes(k));
 }
 
-const threat = (t: Troop, foe: Troop | null): FormationSlot['threat'] => {
-  const keys = foe ? weakKeys(t, foe) : [];
-  return foe && keys.length > 0 ? { troopId: foe.id, keys } : null;
-};
+/**
+ * A mutual counter (each side's damage doubled on the other) is an even trade when our slot holds more 戰力 than the
+ * enemy's, and a weakness otherwise (the user's rule, 2026-12-20). The reason it earns then does not offset its warning.
+ */
+const MUTUAL_LOSS_POINTS = 110;
 
 /** Returns null when the army has no troops. */
 export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: PlanOptions): CounterPlan | null {
@@ -316,23 +317,41 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
     const real = open.filter((t) => owned === null || stackPower(t) / ((slotsUsed.get(t.id) ?? 0) + 1) >= enemyPower / TOKEN_SHARE);
     return real.length > 0 ? real : open;
   };
+  /** The 戰力 a troop would put in its next slot; null without a roster. */
+  const slotPower = (t: Troop): number | null => (owned === null ? null : stackPower(t) / ((slotsUsed.get(t.id) ?? 0) + 1));
+  const threat = (t: Troop, foe: Active | null): FormationSlot['threat'] => {
+    const keys = foe ? weakKeys(t, foe.troop) : [];
+    if (!foe || keys.length === 0) return null;
+    const mutual = weakKeys(foe.troop, t).length > 0 ? { mine: slotPower(t), theirs: foe.count * foe.troop.power } : null;
+    return { troopId: foe.troop.id, keys, mutual };
+  };
+  /** Points off for a slot that faces its counter and does not win the trade (see MUTUAL_LOSS_POINTS). */
+  const mutualLoss = (t: Troop, foe: Active | null): number => {
+    const m = threat(t, foe)?.mutual;
+    return m && (m.mine ?? 0) <= m.theirs ? MUTUAL_LOSS_POINTS : 0;
+  };
   const front: CounterPlan['front'] = [];
   const back: CounterPlan['back'] = [];
   for (let col = 0; col < 4; col++) {
-    const eFront = active.find((a) => a.row === 'front' && a.col === col)?.troop ?? null;
-    const eBack = active.find((a) => a.row === 'back' && a.col === col)?.troop ?? null;
+    const eFrontA = active.find((a) => a.row === 'front' && a.col === col) ?? null;
+    const eBackA = active.find((a) => a.row === 'back' && a.col === col) ?? null;
+    const eFront = eFrontA?.troop ?? null;
+    const eBack = eBackA?.troop ?? null;
     const focus = eFront ?? eBack;
+    const frontFoe = eFrontA ?? eBackA;
+    const backFoe = eBackA ?? eFrontA;
 
     const frontEvals = new Map<string, ScoredTroop>();
     const bestF = pickBest(candidates(frontPool, 'front', col), (t) => {
       const ev = evaluate(t, stats, focus, true);
       frontEvals.set(t.id, ev);
-      return ev.score + powerBonus(t) - 14 * (usedFront.get(t.id) ?? 0);
+      return ev.score + powerBonus(t) - mutualLoss(t, frontFoe) - 14 * (usedFront.get(t.id) ?? 0);
     });
     if (bestF) {
+      const slotThreat = threat(bestF, frontFoe);
       usedFront.set(bestF.id, (usedFront.get(bestF.id) ?? 0) + 1);
       take(bestF);
-      front.push({ troopId: bestF.id, tagKey: frontEvals.get(bestF.id)!.reasons[0]?.key ?? bestF.buffs[0] ?? null, threat: threat(bestF, focus) });
+      front.push({ troopId: bestF.id, tagKey: frontEvals.get(bestF.id)!.reasons[0]?.key ?? bestF.buffs[0] ?? null, threat: slotThreat });
     } else front.push(null);
 
     const wantSupport = col === 1 || col === 2;
@@ -343,13 +362,14 @@ export function computeCounterPlan(army: EnemyArmy, troops: Troop[], options: Pl
       let bonus = 0;
       if (wantSupport && t.buffs.some((b) => SUPPORT_BUFFS.includes(b))) bonus += 38;
       if (t.buffs.includes('aligned_siphon') && (eFront || eBack)) bonus += 28;
-      return ev.score + bonus + powerBonus(t) - 16 * (usedBack.get(t.id) ?? 0);
+      return ev.score + bonus + powerBonus(t) - mutualLoss(t, backFoe) - 16 * (usedBack.get(t.id) ?? 0);
     });
     if (bestB) {
+      const slotThreat = threat(bestB, backFoe);
       usedBack.set(bestB.id, (usedBack.get(bestB.id) ?? 0) + 1);
       take(bestB);
       const buff = bestB.buffs[0];
-      back.push({ troopId: bestB.id, tagKey: wantSupport && buff ? buff : (backEvals.get(bestB.id)!.reasons[0]?.key ?? buff ?? null), threat: threat(bestB, eBack ?? focus) });
+      back.push({ troopId: bestB.id, tagKey: wantSupport && buff ? buff : (backEvals.get(bestB.id)!.reasons[0]?.key ?? buff ?? null), threat: slotThreat });
     } else back.push(null);
   }
 

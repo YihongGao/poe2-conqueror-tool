@@ -79,7 +79,11 @@ function enemyBoard(c: ViewCtx): HTMLElement {
 function threatText(c: ViewCtx, s: FormationSlot): string {
   if (!s.threat) return '';
   const foe = c.troops.get(s.threat.troopId);
-  return t(c.lang, 'slot.threat', { foe: foe ? foe.name[c.lang] : s.threat.troopId, what: s.threat.keys.map((k) => noteText(c.lang, 'chip', k)).join('、') });
+  const line = t(c.lang, 'slot.threat', { foe: foe ? foe.name[c.lang] : s.threat.troopId, what: s.threat.keys.map((k) => noteText(c.lang, 'chip', k)).join('、') });
+  const m = s.threat.mutual;
+  if (!m) return line;
+  const vars = { mine: m.mine === null ? '?' : Math.round(m.mine).toLocaleString(), theirs: m.theirs.toLocaleString() };
+  return `${line}\n${t(c.lang, m.mine !== null && m.mine > m.theirs ? 'slot.mutualEven' : 'slot.mutualLoss', vars)}`;
 }
 
 function formationBoard(c: ViewCtx, plan: CounterPlan): HTMLElement {
