@@ -25,6 +25,10 @@ Path of Exile 2「瓦爾克拉斯征服者」的小工具：在地圖上打開�
 
 依敵方各兵種的兵力權重（數量 × 戰力）計算陣容構成，對每個可用兵種打分：克制對方標籤（巨型、不死、野獸、人類、輕型）、抗遠程、抗物理、免疫不潔魔法、免疫目眩等加分；被對方克制的扣分；再依前後排與同列、相鄰的增益排出 2×4 陣型。規則參考 [SK POE2 planner](https://sk-poe2-planner.l-sk860722.workers.dev/#/conquerors) 的征服者頁面，程式與資料為本專案自行實作。
 
+## 致謝
+
+感謝 SK 的 [SK POE2 planner](https://sk-poe2-planner.l-sk860722.workers.dev/#/conquerors)。這個工具的構想來自它的征服者頁面：把敵方陣容整理成克制陣型，讓玩家不必自己翻每個兵種的詞綴。本工具把同樣的想法搬進遊戲裡，按一次熱鍵就能直接在遊戲畫面上看到建議。
+
 ## 資料來源與授權
 
 - 兵種資料與頭像來自 [poe2db.tw](https://poe2db.tw/tw/Conquerors_of_Wraeclast_league)（CC BY-NC-SA 3.0），見 `data/README.md`。
