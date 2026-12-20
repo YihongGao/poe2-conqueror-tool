@@ -1,0 +1,40 @@
+{
+ "client": "en",
+ "army": [
+  {
+   "troopId": "lost_men_zealot",
+   "count": 253
+  },
+  {
+   "troopId": "spearfisher",
+   "count": 381
+  },
+  {
+   "troopId": "lost_men_zealot",
+   "count": 324
+  },
+  {
+   "troopId": "drudge_osseodon",
+   "count": 258
+  },
+  {
+   "troopId": "lost_men_brute",
+   "count": 582
+  },
+  {
+   "troopId": "drudge_osseodon",
+   "count": 199
+  },
+  {
+   "troopId": "drudge_osseodon",
+   "count": 224
+  },
+  {
+   "troopId": "drudge_osseodon",
+   "count": 233
+  }
+ ],
+ "unsure": [],
+ "minPower": 14110,
+ "siege": false
+}

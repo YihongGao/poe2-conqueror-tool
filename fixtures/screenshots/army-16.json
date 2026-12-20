@@ -1,0 +1,40 @@
+{
+ "client": "en",
+ "army": [
+  {
+   "troopId": "hedge_knight",
+   "count": 466
+  },
+  {
+   "troopId": "faridun_heavy_infantry",
+   "count": 278
+  },
+  {
+   "troopId": "faridun_corpse_strider",
+   "count": 108
+  },
+  {
+   "troopId": "faridun_javelineer",
+   "count": 694
+  },
+  {
+   "troopId": "faridun_heavy_infantry",
+   "count": 405
+  },
+  {
+   "troopId": "faridun_corpse_strider",
+   "count": 89
+  },
+  {
+   "troopId": "faridun_impaler",
+   "count": 172
+  },
+  {
+   "troopId": "chained_chimera",
+   "count": 102
+  }
+ ],
+ "unsure": [],
+ "minPower": 14113,
+ "siege": true
+}

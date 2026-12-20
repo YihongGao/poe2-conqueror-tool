@@ -1,0 +1,40 @@
+{
+ "client": "en",
+ "army": [
+  {
+   "troopId": "elephant_tortoise",
+   "count": 74
+  },
+  {
+   "troopId": "elephant_tortoise",
+   "count": 98
+  },
+  {
+   "troopId": "shaman_kin",
+   "count": 678
+  },
+  {
+   "troopId": "quadrilla",
+   "count": 194
+  },
+  {
+   "troopId": "elephant_tortoise",
+   "count": 83
+  },
+  {
+   "troopId": "subdued_behemoth",
+   "count": 184
+  },
+  {
+   "troopId": "subdued_behemoth",
+   "count": 88
+  },
+  {
+   "troopId": "elephant_tortoise",
+   "count": 87
+  }
+ ],
+ "unsure": [],
+ "minPower": 14113,
+ "siege": false
+}

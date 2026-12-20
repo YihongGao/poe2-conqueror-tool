@@ -19,8 +19,11 @@ export const GLYPH_H = 16;
  * screen draws its counts larger.
  */
 const CANVAS_PER_HEIGHT = 13 / 17;
-/** Distance between neighbouring digit centres over the digit height (the font's digits share one width). */
-const DIGIT_PITCH = 0.75;
+/**
+ * Distance between neighbouring digit centres over the digit height, for cutting touching digits apart. Each font's
+ * digits share one width: about 0.75 in the 繁中 client's font, 0.6 in the English client's narrower serif.
+ */
+const DIGIT_PITCH = 0.65;
 
 /** A rectangle in whole frame pixels. */
 export interface Box {
@@ -79,9 +82,10 @@ export function centreUnit(v: ArrayLike<number>): Float32Array {
 }
 
 /** The templates of src/core/glyphs.json, built by tools/buildGlyphs.ts. */
-export const digitTemplates: DigitTemplates = templatesFrom(glyphData.sets as { px: number; digits: Record<string, number[]> }[]);
+export const digitTemplates: DigitTemplates = templatesFrom(glyphData.sets as { font: string; px: number; digits: Record<string, number[]> }[]);
 
-export function templatesFrom(sets: readonly { px: number; digits: Record<string, number[]> }[]): DigitTemplates {
+/** `font` (the client language) and `px` only group the templates: a glyph is read by its best match among them all. */
+export function templatesFrom(sets: readonly { font?: string; px: number; digits: Record<string, number[]> }[]): DigitTemplates {
   const entries = sets.flatMap((set) => Object.entries(set.digits).map(([d, v]) => ({ digit: Number(d), vector: centreUnit(v) })));
   return { vectors: entries.map((e) => e.vector), digits: entries.map((e) => e.digit) };
 }
@@ -157,12 +161,26 @@ export function extractGlyphs(frame: Rgba, box: Box, beyondLabel = false): { fea
   const height = bottom - top;
   const canvas = height * CANVAS_PER_HEIGHT;
   // Neighbouring digits can touch (the bars of "44"); a span wider than one digit is cut at the digit pitch.
-  const centres = digits.flatMap((s) => {
+  const pieces = digits.flatMap((s) => {
     const w = s.x1 - s.x0 + 1;
     const k = Math.max(1, Math.round(w / (height * DIGIT_PITCH)));
-    return Array.from({ length: k }, (_, i) => s.x0 + ((i + 0.5) * w) / k);
+    return Array.from({ length: k }, (_, i) => ({ x0: s.x0 + (i * w) / k, x1: s.x0 + ((i + 1) * w) / k }));
   });
-  return { features: centres.map((c) => glyphFeature(lum, tw, th, c - canvas / 2, top, canvas, height)), height };
+  // Each glyph is stretched over its own rows: the English client's old-style figures stand at three heights (0 1 2
+  // short, 6 8 tall, 3 4 5 7 9 descending), so the line's rows would put one digit at different heights by its company.
+  const features = pieces.map(({ x0, x1 }) => {
+    let g0 = bottom, g1 = top;
+    for (let i = Math.floor(x0); i < Math.ceil(x1); i++) {
+      for (let j = top; j < bottom; j++) {
+        if (lum[j * tw + i]! > TEXT_LUMA) {
+          g0 = Math.min(g0, j);
+          g1 = Math.max(g1, j + 1);
+        }
+      }
+    }
+    return glyphFeature(lum, tw, th, (x0 + x1) / 2 - canvas / 2, g0, canvas, Math.max(1, g1 - g0));
+  });
+  return { features, height };
 }
 
 /**
@@ -185,7 +203,15 @@ function dropCommas(lum: Float32Array, tw: number, th: number): void {
   const middle = (textTop + textBottom) / 2;
   const tall = lit.filter((i) => top[i]! < middle);
   if (tall.length === 0) return;
-  const baseline = Math.max(...tall.map((i) => bottom[i]!));
+  // The baseline is where the digits that do not descend end. The English client's old-style figures (3, 4, 5, 7, 9)
+  // reach below it as far as the comma does, so it is the highest bottom among the digits, not the lowest pixel.
+  const digitBottoms: number[] = [];
+  for (let k = 0; k < tall.length; k++) {
+    const b = bottom[tall[k]!]!;
+    if (k > 0 && tall[k]! === tall[k - 1]! + 1) digitBottoms[digitBottoms.length - 1] = Math.max(digitBottoms[digitBottoms.length - 1]!, b);
+    else digitBottoms.push(b);
+  }
+  const baseline = Math.min(...digitBottoms);
   for (const i of lit) if (top[i]! >= middle && bottom[i]! > baseline) for (let j = 0; j < th; j++) lum[j * tw + i] = 0;
 }
 

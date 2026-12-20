@@ -1,0 +1,40 @@
+{
+ "client": "en",
+ "army": [
+  {
+   "troopId": "azak_shaman",
+   "count": 637
+  },
+  {
+   "troopId": "azak_shaman",
+   "count": 507
+  },
+  {
+   "troopId": "spined_necromancer",
+   "count": 872
+  },
+  {
+   "troopId": "azak_shaman",
+   "count": 429
+  },
+  {
+   "troopId": "azak_mauler",
+   "count": 322
+  },
+  {
+   "troopId": "azak_mauler",
+   "count": 260
+  },
+  {
+   "troopId": "azak_mauler",
+   "count": 285
+  },
+  {
+   "troopId": "azak_spearfighter",
+   "count": 851
+  }
+ ],
+ "unsure": [],
+ "minPower": 21158,
+ "siege": false
+}

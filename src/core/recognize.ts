@@ -131,7 +131,12 @@ function confidence(troop: { best: number; second: number }, digits: { score: nu
  * further down, so where it reads tells the two battles apart. Read on all twelve fixtures with the count glyphs.
  */
 const REQUIREMENT = { dx: 320, w: 130, h: 36, plainDy: 98, siegeDy: 184 } as const;
-const REQUIREMENT_SCORE = 0.75;
+/**
+ * Below this the better of the two places holds no number. On the 27 fixtures, each read with templates built without
+ * it, the true 需求 scored 0.70 or more and what lay at the other place 0.65 at most, but never more than the true one
+ * less 0.19: which place reads better is the surer sign, and this only says there is a number at all.
+ */
+const REQUIREMENT_SCORE = 0.5;
 
 /** Where the 需求 number sits: with a Siege Weapon line above it, or without. */
 export function requirementBox(grid: Grid, siege: boolean): Box {
@@ -140,14 +145,11 @@ export function requirementBox(grid: Grid, siege: boolean): Box {
 }
 
 function readRequirement(frame: Rgba, grid: Grid): { minPower: number | null; siege: boolean } {
-  const at = (siege: boolean) => {
-    const r = readDigits(frame, requirementBox(grid, siege));
-    return r.count !== null && r.score >= REQUIREMENT_SCORE ? r.count : null;
-  };
-  const plain = at(false);
-  if (plain !== null) return { minPower: plain, siege: false };
-  const siege = at(true);
-  return { minPower: siege, siege: siege !== null };
+  const plain = readDigits(frame, requirementBox(grid, false));
+  const siege = readDigits(frame, requirementBox(grid, true));
+  const isSiege = siege.score > plain.score;
+  const best = isSiege ? siege : plain;
+  return best.count !== null && best.score >= REQUIREMENT_SCORE ? { minPower: best.count, siege: isSiege } : { minPower: null, siege: false };
 }
 
 /** A framed cell with no count and no clear portrait is an empty slot. */
