@@ -139,17 +139,16 @@ function saveFrame(frame: Rgba, target: string): void {
   log('frame saved', { file, width: frame.width, height: frame.height });
 }
 
-/** The hotkey toggles: it hides a panel on show, else reads the screen. */
+/** The hotkey always reads the screen and leaves the panel up; Esc and the toggle key close it. */
 async function onHotkey(): Promise<void> {
-  if (visible) return hidePanel();
-  await analyzeScreen();
+  await (visible ? analyzeUnderPanel() : analyzeScreen());
 }
 
 /** How long the hidden panel takes to leave the screen picture (a few frames at 60 Hz). */
 const PANEL_GONE_MS = 150;
 
-/** The panel's 分析 button: the capture is of the whole screen, so the panel hides and is gone from it first. */
-async function onAnalyzeButton(): Promise<void> {
+/** With the panel up (分析 button, hotkey): the capture is of the whole screen, so the panel hides and is gone from it first. */
+async function analyzeUnderPanel(): Promise<void> {
   hidePanel();
   const id = runId;
   await new Promise((r) => setTimeout(r, PANEL_GONE_MS));
@@ -390,7 +389,7 @@ app.whenReady().then(() => {
   ipcMain.handle(CHANNEL.appInfo, (): AppInfo => ({ version: app.getVersion(), edition: DEV_UPDATE ? 'installed' : edition(), update: updater!.status() }));
   ipcMain.handle(CHANNEL.checkUpdate, () => updater!.check());
   ipcMain.on(CHANNEL.applyUpdate, () => updater?.apply());
-  ipcMain.on(CHANNEL.analyze, () => void onAnalyzeButton());
+  ipcMain.on(CHANNEL.analyze, () => void analyzeUnderPanel());
   ipcMain.on(CHANNEL.startFrame, onStartFrame);
   ipcMain.on(CHANNEL.framed, (_e, box: Rect) => onFramed(box));
   ipcMain.handle(CHANNEL.clearRoster, () => {
