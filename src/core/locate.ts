@@ -53,7 +53,10 @@ interface Column extends Line {
 // centre of neighbouring columns (see mergeColumns), so a faint extra column does not shift it.
 const isBorderRed = (r: number, g: number, b: number): boolean => r >= 80 && r - g >= 45 && r - b >= 45;
 
-/** A run survives this many non-red pixels in a row, so a slightly resampled border (e.g. a 3841×2161 capture) still counts. */
+/**
+ * A run survives this many non-red pixels in a row (at 4K, scaled), so a border broken by resampling or, at 1080p,
+ * by a bright portrait bleeding into its one-pixel line still counts. Well under the 11 px between two cells' frames.
+ */
 const MAX_GAP = 4;
 
 /** Vertical runs of border-red pixels in `area` whose length matches a cell frame's height. */
@@ -61,22 +64,27 @@ function findLines(frame: Rgba, scale: number, area: Box): Line[] {
   const { width, data } = frame;
   const lo = CELL_OUTER.h * scale * 0.9;
   const hi = CELL_OUTER.h * scale * 1.1;
-  const run = new Int32Array(width);
+  const gap = Math.max(1, Math.round(MAX_GAP * scale));
+  // Per column: where the current run started and the last red row in it, -1 with no run.
+  const start = new Int32Array(width).fill(-1);
+  const last = new Int32Array(width).fill(-1);
   const lines: Line[] = [];
-  const close = (x: number, endY: number): void => {
-    const len = run[x]!;
-    if (len >= lo && len <= hi) lines.push({ x, y: endY - len });
-    run[x] = 0;
+  const close = (x: number): void => {
+    const len = last[x]! - start[x]! + 1;
+    if (len >= lo && len <= hi) lines.push({ x, y: start[x]! });
+    start[x] = -1;
   };
   const x1 = area.x + area.w, y1 = area.y + area.h;
   for (let y = area.y; y < y1; y++) {
     let i = (y * width + area.x) * 4;
     for (let x = area.x; x < x1; x++, i += 4) {
-      if (isBorderRed(data[i]!, data[i + 1]!, data[i + 2]!)) run[x]!++;
-      else if (run[x]! > 0) close(x, y);
+      if (isBorderRed(data[i]!, data[i + 1]!, data[i + 2]!)) {
+        if (start[x]! < 0) start[x] = y;
+        last[x] = y;
+      } else if (start[x]! >= 0 && y - last[x]! > gap) close(x);
     }
   }
-  for (let x = area.x; x < x1; x++) if (run[x]! > 0) close(x, y1);
+  for (let x = area.x; x < x1; x++) if (start[x]! >= 0) close(x);
   return lines;
 }
 
