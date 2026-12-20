@@ -176,7 +176,7 @@ function frame(...children: (Node | null)[]): HTMLElement {
   const settingsBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.settings'), onclick: () => showSettings(null) }, '⚙');
   const closeBtn = h('button', { class: 'hdr-btn', title: t(lang, 'header.close'), onclick: () => api.hide() }, '×');
   const versionBtn = appInfo && h('button', { class: 'hdr-version', title: t(lang, 'update.check'), onclick: () => void checkFromHeader() }, `v${appInfo.version}`);
-  const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), h('span', { class: 'hint' }, headerHint()), versionBtn, analyzeBtn, settingsBtn, closeBtn);
+  const header = h('header', { title: t(lang, 'header.dragHint') }, sheetTabs(), analyzeBtn, h('span', { class: 'hint' }, headerHint()), versionBtn, settingsBtn, closeBtn);
   const panel = interactive(h('main', { class: 'panel' }, header, updateBar(), ...children));
   draggable(panel, header, 'panelPos', () => place(panel));
   return panel;

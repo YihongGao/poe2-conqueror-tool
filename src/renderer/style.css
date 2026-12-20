@@ -56,7 +56,7 @@ header .hint { flex: 1; text-align: right; font-size: 0.78rem; color: var(--text
 .roster-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .confirm-btn.armed { background: var(--danger); color: #fff; font-weight: 700; }
 .roster-guide { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 36px 24px; text-align: center; color: var(--warn); font-size: 1.05rem; line-height: 1.6; }
-.analyze-btn { padding: 4px 14px; margin-right: 4px; }
+.analyze-btn { padding: 4px 14px; margin-left: 8px; }
 .empty-sheet { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 28px 20px; text-align: center; }
 .analyze-big { padding: 12px 28px; font-size: 1.15rem; }
 
