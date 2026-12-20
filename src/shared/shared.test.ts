@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BUFFS, TAGS, type EnemyArmy, type PlanOptions, type TroopTable } from '../core/types';
 import { parseRoster, planOptions, type SavedRoster } from './roster';
 import { bgraToRgba, clampPanel, frameRectToDip, placePanel } from './geometry';
-import { acceleratorFromKey, DEFAULT_SETTINGS, isValidHotkey, parseSettings } from './settings';
+import { acceleratorFromKey, DEFAULT_SETTINGS, ENABLED_LANGS, isValidHotkey, parseSettings } from './settings';
 import { noteText, STRING_KEYS, t } from './strings';
 import { computeCounterPlan } from '../core/engine';
 import table from '../../data/troops.json';
@@ -19,6 +19,7 @@ describe('settings', () => {
   it('keeps valid fields and fixes only the bad ones', () => {
     const s = parseSettings({ hotkey: 'Alt+F5', toggleHotkey: 'F9', useRoster: false, splitStacks: 'no', language: 'cn', panelPos: { x: 10 }, detailsOpen: true });
     expect(s).toEqual({ ...DEFAULT_SETTINGS, hotkey: 'Alt+F5', toggleHotkey: 'F9', detailsOpen: true });
+    expect(parseSettings({ language: 'en' }).language).toBe('en');
   });
   it('keeps a dragged panel position', () => {
     expect(parseSettings({ panelPos: { x: 120, y: 40 } }).panelPos).toEqual({ x: 120, y: 40 });
@@ -83,11 +84,17 @@ describe('strings', () => {
     for (const k of TAGS) expect(STRING_KEYS).toContain(`tag.${k}`);
   });
   it('has no empty string and fills placeholders', () => {
-    for (const k of STRING_KEYS) expect(t('tw', k).length, k).toBeGreaterThan(0);
+    for (const l of ENABLED_LANGS) for (const k of STRING_KEYS) expect(t(l, k).length, `${l} ${k}`).toBeGreaterThan(0);
     expect(t('tw', 'timing.total', { ms: 5 })).toBe('耗時 5 毫秒');
-    expect(t('en', 'sheet.plan')).toBe(t('tw', 'sheet.plan'));
+    expect(t('en', 'timing.total', { ms: 5 })).toBe('Took 5 ms');
+    expect(t('cn', 'sheet.plan')).toBe(t('tw', 'sheet.plan'));
     expect(noteText('tw', 'reason', 'unknown_key')).toBe('unknown_key');
     expect(noteText('tw', 'reason', 'beast', 0.4)).toBe('對野獸 +100% 傷害（敵方野獸佔 40%）');
+    expect(noteText('en', 'reason', 'beast', 0.4)).toBe('100% more damage to Beasts (enemy Beasts 40%)');
+  });
+  it('gives every language the same placeholders as 繁中, so no value is dropped or left as {name}', () => {
+    const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const l of ENABLED_LANGS) for (const k of STRING_KEYS) expect(vars(t(l, k)), `${l} ${k}`).toEqual(vars(t('tw', k)));
   });
 });
 

@@ -89,7 +89,7 @@ export function renderAbout(lang: Lang, info: AppInfo, onCheck: () => void, onAp
   const el = h(
     'div',
     { class: 'about' },
-    h('div', { class: 'field' }, h('span', {}, `${t(lang, 'settings.about')} v${info.version}（${t(lang, EDITION_KEY[info.edition])}）`), check),
+    h('div', { class: 'field' }, h('span', {}, t(lang, 'settings.version', { version: info.version, edition: t(lang, EDITION_KEY[info.edition]) })), check),
     h('div', { class: 'about-update' }, status, action),
   );
   return { el, set };

@@ -23,6 +23,11 @@ const api = window.api;
 const root = document.getElementById('root')!;
 
 let lang: Lang = DEFAULT_SETTINGS.language;
+/** The document's language picks the font (style.css) and how text breaks. */
+const setLang = (l: Lang): void => {
+  lang = l;
+  document.documentElement.lang = l === 'en' ? 'en' : l === 'cn' ? 'zh-Hans' : 'zh-Hant';
+};
 let settings: Settings = DEFAULT_SETTINGS;
 let army: EnemyArmy = [];
 let confidence: (number | null)[] = [];
@@ -391,7 +396,7 @@ function showSettings(error: string | null): void {
           // Where the panels sit is the renderer's, not the form's: a drag since the form opened must not be undone.
           const res = await api.saveSettings({ ...next, panelPos: settings.panelPos, settingsPos: settings.settingsPos, detailsOpen: settings.detailsOpen });
           settings = res.settings;
-          lang = settings.language;
+          setLang(settings.language);
           if (!res.ok) return showSettings(res.error ? t(lang, res.error) : null);
           options = planOptions(settings, roster);
           api.hide();
@@ -459,7 +464,7 @@ window.addEventListener('keydown', (e) => e.key === 'Escape' && api.hide());
 void Promise.all([api.getSettings(), api.appInfo()]).then(([s, info]) => {
   appInfo = info;
   settings = s;
-  lang = s.language;
+  setLang(s.language);
   options = planOptions(s, roster);
   api.ready();
 });

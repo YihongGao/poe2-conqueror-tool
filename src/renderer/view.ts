@@ -93,7 +93,7 @@ function threatText(c: ViewCtx, s: FormationSlot): string {
   return s.threats
     .map((th) => {
       const foe = c.troops.get(th.troopId);
-      const line = t(c.lang, 'slot.threat', { foe: foe ? foe.name[c.lang] : th.troopId, what: th.keys.map((k) => noteText(c.lang, 'chip', k)).join('、') });
+      const line = t(c.lang, 'slot.threat', { foe: foe ? foe.name[c.lang] : th.troopId, what: th.keys.map((k) => noteText(c.lang, 'chip', k)).join(t(c.lang, 'list.sep')) });
       const m = th.mutual;
       if (!m) return line;
       const vars = { mine: m.mine === null ? '?' : Math.round(m.mine).toLocaleString(), theirs: m.theirs.toLocaleString() };

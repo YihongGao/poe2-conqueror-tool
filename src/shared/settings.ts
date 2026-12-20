@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export const MAX_MIN_OWNED = 100_000;
 
 /** Languages the UI is translated into so far. */
-export const ENABLED_LANGS: Lang[] = ['tw'];
+export const ENABLED_LANGS: Lang[] = ['tw', 'en'];
 
 const MODIFIERS = new Set(['Control', 'Ctrl', 'Alt', 'Shift', 'Super', 'Meta', 'Command', 'CommandOrControl', 'CmdOrCtrl']);
 const MAIN_KEY = /^([A-Z0-9]|F([1-9]|1\d|2[0-4])|Space|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Up|Down|Left|Right|Enter|Plus|Minus|\[|\]|;|'|,|\.|\/|\\|`|=)$/;

@@ -25,6 +25,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font-family: "Microsoft JhengHei", "Segoe UI", sans-serif; font-size: 17px; color: var(--text); user-select: none; }
+html:lang(en), html:lang(en) body { font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; }
 button { font: inherit; color: inherit; cursor: pointer; }
 #root { position: fixed; inset: 0; pointer-events: none; }
 #root > * { pointer-events: auto; }
